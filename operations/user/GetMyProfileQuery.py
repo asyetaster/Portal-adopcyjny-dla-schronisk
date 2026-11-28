@@ -7,18 +7,24 @@ class GetMyProfileQuery:
         self.connection = connection
 
     def execute(self, user_id: int) -> dict | None:
-        """Dane do strony „Mój profil”. None, gdy użytkownik nie istnieje."""
+        """Dane do strony „Mój profil” (z oczekującą zmianą e-maila). None, gdy brak użytkownika."""
         row = self.connection.execute(
             text("""
                 SELECT
-                    id,
-                    email,
-                    first_name,
-                    last_name,
-                    phone,
-                    created_at
-                FROM users
-                WHERE id = :id
+                    u.id,
+                    u.email,
+                    u.first_name,
+                    u.last_name,
+                    u.phone,
+                    u.created_at,
+                    r.new_email  AS pending_email,
+                    r.expires_at AS pending_email_expires_at
+                FROM users AS u
+                LEFT JOIN email_change_requests AS r
+                    ON r.user_id = u.id
+                   AND r.confirmed_at IS NULL
+                   AND r.expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+                WHERE u.id = :id
                 LIMIT 1
             """),
             {"id": user_id},

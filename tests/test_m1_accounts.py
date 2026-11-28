@@ -1,22 +1,29 @@
 """Testy M1: rejestracja, profil, blokowanie, komendy konsolowe, filtr listy."""
 
+import re
+
 import pytest
 from sqlalchemy import text
 
+from mailer import list_mails, read_mail
+
 from operations.errors import BusinessRuleError, NotFoundError
 from operations.user.BlockUserCommand import BlockUserCommand
+from operations.user.ConfirmEmailChangeCommand import ConfirmEmailChangeCommand
 from operations.user.CreateUserCommand import CreateUserCommand
 from operations.user.ListUsersQuery import ListUsersQuery
 from operations.user.LoginUserQuery import LoginUserQuery
 from operations.user.MakeAdminCommand import MakeAdminCommand
 from operations.user.RegisterUserCommand import RegisterUserCommand
+from operations.user.RequestEmailChangeCommand import RequestEmailChangeCommand
 from operations.user.SetUserPasswordCommand import SetUserPasswordCommand
 from operations.user.UnblockUserCommand import UnblockUserCommand
 
 
 def _run(app, cls, **kwargs):
     engine = app.extensions["db_engine"]
-    with engine.connect() as conn:
+    # app_context: maile poza requestem trafiają od razu do MAIL_DIR z konfiguracji.
+    with app.app_context(), engine.connect() as conn:
         trans = conn.begin()
         result = cls(conn).execute(**kwargs)
         trans.commit()
@@ -136,39 +143,133 @@ def test_profile_update(app, client):
     assert row["email"] == "jan@example.com"
 
 
+def _confirm_link(to):
+    """Link potwierdzający z ostatniego maila do ``to``."""
+    mails = [m for m in list_mails() if m["to"] == to]
+    assert mails, f"brak maila do {to}"
+    match = re.search(r"https?://\S+/account/email/confirm/(\S+)", read_mail(mails[0]["name"])["body"])
+    assert match, "brak linku w mailu"
+    return match.group(0), match.group(1)
+
+
 def test_change_my_email(app, client):
     user_id = _user(app, "jan@example.com")
     _user(app, "zajety@example.com")
     _login(client, "jan@example.com")
 
-    # Złe hasło.
-    response = client.post("/account/email", data={
-        "email": "nowy@example.com", "current_password": "zle-haslo",
-    })
-    assert response.status_code == 303
-    assert _row(app, user_id)["email"] == "jan@example.com"
+    with app.app_context():
+        # Złe hasło.
+        response = client.post("/account/email", data={
+            "email": "nowy@example.com", "current_password": "zle-haslo",
+        })
+        assert response.status_code == 303
 
-    # Zajęty adres.
-    client.post("/account/email", data={
-        "email": "zajety@example.com", "current_password": "demo1234",
-    })
-    assert _row(app, user_id)["email"] == "jan@example.com"
+        # Zajęty adres.
+        client.post("/account/email", data={
+            "email": "zajety@example.com", "current_password": "demo1234",
+        })
 
-    # Niepoprawny format.
-    response = client.post("/account/email", data={
-        "email": "nie-email", "current_password": "demo1234",
-    })
-    assert response.status_code == 400
+        # Niepoprawny format.
+        response = client.post("/account/email", data={
+            "email": "nie-email", "current_password": "demo1234",
+        })
+        assert response.status_code == 400
+        assert list_mails() == []
+        assert _row(app, user_id)["email"] == "jan@example.com"
 
-    response = client.post("/account/email", data={
-        "email": "nowy@example.com", "current_password": "demo1234",
-    })
-    assert response.status_code == 303
-    assert _row(app, user_id)["email"] == "nowy@example.com"
+        # Poprawna prośba: e-mail jeszcze się nie zmienia.
+        response = client.post("/account/email", data={
+            "email": "nowy@example.com", "current_password": "demo1234",
+        })
+        assert response.status_code == 303
+        assert _row(app, user_id)["email"] == "jan@example.com"
+        assert sorted(m["to"] for m in list_mails()) == ["jan@example.com", "nowy@example.com"]
+        page = client.get("/account/profile")
+        assert "Oczekuje na potwierdzenie".encode() in page.data
+        assert b"nowy@example.com" in page.data
+
+        url, token = _confirm_link("nowy@example.com")
+        assert url.startswith("http://localhost/")
+
+        # Link otwiera ktoś niezalogowany (np. administrator w podglądzie maili).
+        anonymous = app.test_client()
+        page = anonymous.get(f"/account/email/confirm/{token}")
+        assert page.status_code == 200
+        assert b"nowy@example.com" in page.data
+        assert _row(app, user_id)["email"] == "jan@example.com"  # GET nic nie zmienia
+
+        response = anonymous.post(f"/account/email/confirm/{token}")
+        assert response.status_code == 200
+        assert _row(app, user_id)["email"] == "nowy@example.com"
+
+        # Link działa tylko raz.
+        assert anonymous.get(f"/account/email/confirm/{token}").status_code == 404
+        assert anonymous.post(f"/account/email/confirm/{token}").status_code == 404
+
     assert client.get("/account/profile").status_code == 200
-
     client.post("/logout")
     assert _login(app.test_client(), "nowy@example.com").status_code == 303
+
+
+def test_email_change_new_request_replaces_old(app, client):
+    user_id = _user(app, "jan@example.com")
+    _login(client, "jan@example.com")
+    with app.app_context():
+        client.post("/account/email", data={"email": "a@example.com", "current_password": "demo1234"})
+        _, old_token = _confirm_link("a@example.com")
+        client.post("/account/email", data={"email": "b@example.com", "current_password": "demo1234"})
+        _, new_token = _confirm_link("b@example.com")
+
+    anonymous = app.test_client()
+    assert anonymous.post(f"/account/email/confirm/{old_token}").status_code == 404
+    assert anonymous.post(f"/account/email/confirm/{new_token}").status_code == 200
+    assert _row(app, user_id)["email"] == "b@example.com"
+
+
+def test_email_change_expired_or_unknown_token(app):
+    user_id = _user(app, "jan@example.com")
+    token = _run(
+        app, RequestEmailChangeCommand, user_id=user_id, email="nowy@example.com",
+        current_password="demo1234", base_url="http://localhost/",
+    )
+    with app.extensions["db_engine"].connect() as conn:
+        conn.execute(text(
+            "UPDATE email_change_requests SET expires_at = '2000-01-01T00:00:00Z'"
+        ))
+        conn.commit()
+
+    client = app.test_client()
+    assert client.get(f"/account/email/confirm/{token}").status_code == 404
+    assert client.post(f"/account/email/confirm/{token}").status_code == 404
+    assert client.get("/account/email/confirm/nieznany-token").status_code == 404
+    assert _row(app, user_id)["email"] == "jan@example.com"
+
+
+def test_email_change_address_taken_before_confirm(app):
+    user_id = _user(app, "jan@example.com")
+    token = _run(
+        app, RequestEmailChangeCommand, user_id=user_id, email="nowy@example.com",
+        current_password="demo1234", base_url="http://localhost/",
+    )
+    _user(app, "nowy@example.com")
+
+    with pytest.raises(BusinessRuleError):
+        _run(app, ConfirmEmailChangeCommand, token=token)
+    assert _row(app, user_id)["email"] == "jan@example.com"
+
+
+def test_email_change_blocked_user_cannot_confirm(app):
+    admin_id = _user(app, "admin@example.com", is_admin=True)
+    user_id = _user(app, "jan@example.com")
+    token = _run(
+        app, RequestEmailChangeCommand, user_id=user_id, email="nowy@example.com",
+        current_password="demo1234", base_url="http://localhost/",
+    )
+    _run(app, BlockUserCommand, actor_id=admin_id, user_id=user_id, reason="spam")
+
+    with pytest.raises(NotFoundError):
+        _run(app, ConfirmEmailChangeCommand, token=token)
+    assert _row(app, user_id)["email"] == "jan@example.com"
 
 
 def test_change_my_password(app, client):
