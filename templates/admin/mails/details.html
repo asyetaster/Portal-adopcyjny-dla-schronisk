@@ -21,6 +21,6 @@
     <dt class="col-sm-2 text-secondary">Data (UTC)</dt><dd class="col-sm-10">{{ mail.date }}</dd>
     <dt class="col-sm-2 text-secondary">Plik</dt><dd class="col-sm-10"><code>{{ mail.name }}</code></dd>
   </dl>
-  <pre class="border rounded p-3 mb-0" style="white-space: pre-wrap">{{ mail.body }}</pre>
+  <pre class="border rounded p-3 mb-0" style="white-space: pre-wrap">{{ mail.body | urlize }}</pre>
 </div></div>
 {% endblock %}

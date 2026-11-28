@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Potwierdzenie zmiany adresu e-mail{% endblock %}
+
+{% block content %}
+<h1>Zmiana adresu e-mail</h1>
+
+{% if confirmed_email %}
+  <p>Adres e-mail został zmieniony na <strong>{{ confirmed_email }}</strong>.
+     Od teraz logujesz się tym adresem.</p>
+  <p><a href="{{ url_for('home') }}">Przejdź na stronę główną</a></p>
+{% else %}
+  <p>
+    {{ change.first_name }} {{ change.last_name }}, potwierdź zmianę adresu e-mail konta
+    z <strong>{{ change.current_email }}</strong>
+    na <strong>{{ change.new_email }}</strong>.
+  </p>
+  <p class="hint">Link jest ważny do {{ change.expires_at }} (UTC).</p>
+
+  <form method="post" action="{{ url_for('account_email_confirm_submit', token=token) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Potwierdzam zmianę adresu</button>
+  </form>
+{% endif %}
+{% endblock %}

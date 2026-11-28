@@ -13,7 +13,7 @@ Wymagania: Python 3.11 lub nowszy (`python3 --version`). Polecenia uruchamiaj w 
 python3 -m venv .venv               # środowisko wirtualne
 source .venv/bin/activate           # aktywacja
 pip install -r requirements.txt     # Flask, Flask-WTF, SQLAlchemy
-python database.py                  # tworzy app.db z tabelą users (można uruchamiać wielokrotnie)
+python database.py                  # tworzy app.db i wykonuje migracje (można uruchamiać wielokrotnie)
 ```
 
 ## Uruchamianie (za każdym razem)
@@ -22,6 +22,16 @@ python database.py                  # tworzy app.db z tabelą users (można uruc
 source .venv/bin/activate
 flask --app app run --debug         # hot reloading (.py i szablony) + debugger w przeglądarce
 ```
+## Aktualizacja bazy (po `git pull` i przy wdrożeniu)
+
+```bash
+python database.py                  # wykonuje tylko nowe pliki z migrations/, danych nie kasuje
+```
+
+Zmiany struktury bazy dodajemy jako nowy plik `migrations/NNNN_opis.sql`
+(kolejny numer), a nie w `schema.sql`. Wykonanych migracji nie edytujemy.
+Szczegóły na początku `database.py`.
+
 # Instalacja Windows
 
 ## Instalacja od zera — **Windows** (PowerShell)
@@ -32,7 +42,7 @@ Wymagania: Python 3.11 lub nowszy (`python --version`). Polecenia uruchamiaj w k
 python -m venv .venv                # środowisko wirtualne
 .\.venv\Scripts\Activate.ps1         # aktywacja
 pip install -r requirements.txt     # Flask, Flask-WTF, SQLAlchemy
-python database.py                  # tworzy app.db z tabelą users (można uruchamiać wielokrotnie)
+python database.py                  # tworzy app.db i wykonuje migracje (można uruchamiać wielokrotnie)
 ```
 
 ## Uruchamianie (za każdym razem)

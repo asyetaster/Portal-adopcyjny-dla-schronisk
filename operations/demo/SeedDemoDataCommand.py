@@ -33,7 +33,7 @@ USERS = [
     ("pracowniczka1@demo.pl", "Laura", "Pracowniczka", False),
     ("pracownik2@demo.pl", "Piotr", "Pracowniczy", False),
     ("anna@demo.pl", "Anna", "Nowak", False),
-    ("jan@demo.pl", "Jan", "Kowalski", False),
+    ("jan@demo.pl", "Jan", "Kowalski", False), #zmienię na janek.jan@demo.pl
     ("ewa@demo.pl", "Ewa", "Wiśniewska", False),
     ("karol@demo.pl", "Karol", "Wiśniewska", False),
     ("magda.zielinska@demo.example", "Magdalena", "Zielińska", False),

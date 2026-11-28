@@ -18,6 +18,7 @@ Kolumny audytowe wskazujące użytkownika (`blocked_by`, `decided_by`, `updated_
 
 ```mermaid
 erDiagram
+    users ||--o{ email_change_requests : "prosi o zmianę e-maila"
     users ||--o{ shelters : "zgłasza placówkę"
     users ||--o{ shelter_employees : "pracuje jako"
     shelters ||--o{ shelter_employees : "zatrudnia"
@@ -73,6 +74,16 @@ erDiagram
         datetime anonymized_at "NULL"
         datetime created_at
         datetime updated_at
+    }
+
+    email_change_requests {
+        int id PK
+        int user_id FK "users.id"
+        text new_email
+        text token_hash UK "SHA-256 tokenu z linku"
+        datetime created_at
+        datetime expires_at
+        datetime confirmed_at "NULL"
     }
 
     %% ============ Shelter ============

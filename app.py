@@ -11,7 +11,7 @@ import warnings
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
-from database import create_engine_from_url, get_database_url
+from database import create_engine_from_url, get_database_url, pending_migrations
 from routes import register_routes
 
 csrf = CSRFProtect()
@@ -35,6 +35,24 @@ def create_app(config: dict | None = None) -> Flask:
     csrf.init_app(app)
     # Engine tworzony raz na aplikację; połączenia otwiera @page na czas requestu.
     app.extensions["db_engine"] = create_engine_from_url(app.config["DATABASE_URL"])
+    _warn_about_pending_migrations(app)
 
     register_routes(app)
     return app
+
+
+def _warn_about_pending_migrations(app: Flask) -> None:
+    # Migracji nie wykonujemy przy starcie (kilka procesów naraz), tylko
+    # przypominamy: python database.py
+    if app.config.get("TESTING"):
+        return
+    try:
+        pending = pending_migrations(app.extensions["db_engine"])
+    except Exception:
+        app.logger.exception("Nie udało się sprawdzić migracji bazy")
+        return
+    if pending:
+        app.logger.warning(
+            "Niewykonane migracje bazy: %s. Uruchom: python database.py",
+            ", ".join(pending),
+        )

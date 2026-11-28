@@ -1,0 +1,14 @@
+Dzień dobry {{ first_name }},
+
+otrzymaliśmy prośbę o zmianę adresu e-mail Twojego konta w Portalu adopcyjnym na {{ new_email }}.
+
+Aby potwierdzić zmianę, otwórz link:
+
+{{ confirm_url }}
+
+Link jest ważny do {{ expires_at }} (UTC) i działa tylko raz.
+Do czasu potwierdzenia logujesz się dotychczasowym adresem.
+
+Jeśli to nie Ty prosisz o zmianę, zignoruj tę wiadomość.
+
+Zespół Portalu adopcyjnego

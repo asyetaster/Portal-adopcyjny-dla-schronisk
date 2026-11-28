@@ -2,6 +2,11 @@
 -- Portal adopcyjny dla schronisk: proponowany schemat bazy (SQLite)
 -- Źródło: docs/db-diagram/erd.md (diagram + sekcja 3. Ograniczenia)
 --
+-- UWAGA: to stan bazy sprzed wprowadzenia migracji. Tego pliku już nie
+-- zmieniamy - każda zmiana struktury to nowy plik w migrations/
+-- (opis w database.py). Działająca baza nie wykona ponownie zmian z tego
+-- pliku, bo wszystko tu jest CREATE ... IF NOT EXISTS.
+--
 -- Konwencje (szczegóły w docs/db-diagram/README.md):
 --   * PK: INTEGER PRIMARY KEY
 --   * bool: INTEGER 0/1 z CHECK

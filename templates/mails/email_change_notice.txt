@@ -1,0 +1,8 @@
+Dzień dobry {{ first_name }},
+
+ktoś (prawdopodobnie Ty) poprosił o zmianę adresu e-mail Twojego konta w Portalu adopcyjnym na {{ new_email }}.
+Adres zmieni się dopiero po kliknięciu w link wysłany na nowy adres.
+
+Jeśli to nie Ty, zmień hasło w zakładce „Mój profil”.
+
+Zespół Portalu adopcyjnego
