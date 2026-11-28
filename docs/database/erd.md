@@ -22,6 +22,7 @@ erDiagram
     users ||--o{ shelters : "zgłasza placówkę"
     users ||--o{ shelter_employees : "pracuje jako"
     shelters ||--o{ shelter_employees : "zatrudnia"
+    shelters ||--o{ shelter_invitations : "zaprasza do personelu"
 
     shelters ||--o{ animals : "opiekuje się"
     animals ||--o| animal_care_requirements : "ma wymagania"
@@ -119,6 +120,20 @@ erDiagram
         bool is_manager "zarzadza personelem i wplatami"
         int assigned_by FK "users.id"
         datetime assigned_at
+    }
+
+    shelter_invitations {
+        int id PK
+        int shelter_id FK
+        text email "adres osoby bez konta"
+        bool is_manager
+        int invited_by FK "users.id"
+        text token_hash UK "SHA-256 tokenu z linku"
+        datetime created_at
+        datetime expires_at
+        datetime accepted_at "NULL"
+        int accepted_by FK "NULL, users.id"
+        datetime revoked_at "NULL, anulowane lub zastapione"
     }
 
     %% ============ Animal ============
@@ -437,6 +452,7 @@ Wszystkie poniższe konstrukcje działają w SQLite (częściowe indeksy od wers
 | Powód przy blokadzie | `CHECK (status <> 'Blocked' OR blocked_reason IS NOT NULL)` | BR-048 |
 | Powód przy odrzuceniu placówki | `CHECK (status <> 'Rejected' OR rejection_reason IS NOT NULL)` | RejectShelterRegistration |
 | Jeden pracownik raz w danej placówce | PK `(shelter_id, user_id)` | AssignShelterEmployee |
+| Jedno otwarte zaproszenie na adres w placówce | `UNIQUE (shelter_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL` | AssignShelterEmployee |
 
 ### Animal
 

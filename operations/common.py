@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import text
 
-# Taki sam format jak domyślne wartości kolumn w schema.sql.
+# Taki sam format jak domyślne wartości kolumn w schemacie bazy (migrations/).
 ISO_UTC_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 # BR-045: po tylu dniach bez potwierdzenia karta dostaje ostrzeżenie.

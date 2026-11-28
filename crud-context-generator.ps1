@@ -15,7 +15,7 @@ foreach ($argument in $args) {
 }
 
 if ($withDatabase) {
-    Get-Content -LiteralPath 'schema.sql'
+    Get-ChildItem -LiteralPath 'migrations' -Filter '*.sql' | Sort-Object Name | Get-Content
 }
 
 Write-Output "`n"

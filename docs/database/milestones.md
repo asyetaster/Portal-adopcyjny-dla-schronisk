@@ -200,7 +200,7 @@ Dalszy szlif panelu (dashboardy z wykresami, ikony, dopracowane puste stany) jes
 
 | Klasa | `execute(...)` | Reguły |
 |---|---|---|
-| `RegisterUserCommand` | `email: str, password: str, first_name: str, last_name: str, phone: str = ""` → `int` | Unikalny e-mail; hasło min. 8 znaków; hash przez `generate_password_hash`. |
+| `RegisterUserCommand` | `email: str, password: str, first_name: str, last_name: str, phone: str = "", invitation_token: str = ""` → `int` | Unikalny e-mail; hasło min. 8 znaków; hash przez `generate_password_hash`. Z tokenem zaproszenia: e-mail musi się zgadzać, konto trafia do personelu placówek ze wszystkich ważnych zaproszeń na ten adres. |
 | `LoginUserQuery` | `email: str, password: str` → `dict \| None` | Tylko `status = 'Active'`; `check_password_hash`. |
 | `GetCurrentUserQuery` | `user_id: int` → `dict \| None` | Do `g.user`: `id`, imię, `is_admin`, `status` i lista `shelters` (`id`, `name`, `status`, `is_manager`) z `shelter_employees`. Lista jest pusta do M2. |
 | `GetMyProfileQuery` | `user_id: int` | |
@@ -257,7 +257,10 @@ Plus `routes/auth/session.py`: `before_request` ładuje `g.user` przez `GetCurre
 | `RejectShelterRegistrationCommand` | `actor_id: int, shelter_id: int, reason: str` | `Pending` → `Rejected`, mail. |
 | `GetShelterForManagementQuery` | `shelter_id: int` | Panel: pełne dane do formularza i dashboardu. |
 | `UpdateShelterProfileCommand` | `actor_id: int, shelter_id: int, name: str, ...pozostałe pola` | Pełna zamiana pól (formularz SSR). |
-| `AssignShelterEmployeeCommand` | `actor_id: int, shelter_id: int, email: str, is_manager: bool = False` | Szuka konta po e-mailu (zamiast osobnego `FindUserByEmail`); konto musi być `Active`. |
+| `AssignShelterEmployeeCommand` | `actor_id: int, shelter_id: int, email: str, is_manager: bool = False, base_url: str = ""` | Szuka konta po e-mailu (zamiast osobnego `FindUserByEmail`); konto musi być `Active`. Gdy konta nie ma — zaproszenie (`shelter_invitations`) i mail z linkiem `/register?invite=<token>`, ważnym 7 dni; ponowne zaproszenie unieważnia poprzedni link. |
+| `GetShelterInvitationQuery` | `token: str` | Ważne zaproszenie (placówka, rola, `account_exists`) albo `None`. |
+| `ListShelterInvitationsQuery` | `shelter_id: int` | Otwarte zaproszenia placówki (także przeterminowane, z `is_expired`). |
+| `RevokeShelterInvitationCommand` | `actor_id: int, shelter_id: int, invitation_id: int` | Kierownik anuluje zaproszenie. |
 | `RemoveShelterEmployeeCommand` | `actor_id: int, shelter_id: int, user_id: int` | Nie można usunąć ostatniego kierownika (R1). |
 | `ListShelterEmployeesQuery` | `shelter_id: int, page: int = 1, limit: int = 20` | Sortowanie po nazwisku. |
 | `SearchSheltersQuery` | `name: str = "", voivodeship: str = "", city: str = "", page: int = 1, limit: int = 20` | Tylko `Approved` (BR-014). |

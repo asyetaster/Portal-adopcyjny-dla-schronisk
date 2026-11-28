@@ -27,8 +27,20 @@
             <div class="alert alert-info py-2" role="alert">{{ flashed }}</div>
           {% endfor %}
 
+          {% if invitation %}
+            <div class="alert alert-success py-2" role="status">
+              <i class="bi bi-envelope-open me-1"></i>
+              Zaproszenie do personelu placówki <strong>„{{ invitation.shelter_name }}”</strong>
+              (rola: {{ "kierownik" if invitation.is_manager else "pracownik" }}).
+              Po założeniu konta dołączysz do placówki.
+            </div>
+          {% endif %}
+
           <form method="post" action="{{ url_for('register_submit') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if invite_token %}
+              <input type="hidden" name="invite" value="{{ invite_token }}">
+            {% endif %}
 
             <div class="row">
               <div class="col-sm-6 mb-3">
@@ -45,8 +57,14 @@
 
             <div class="mb-3">
               <label for="email" class="form-label">E-mail</label>
+              {% if invitation %}
+              <input type="email" id="email" name="email" class="form-control"
+                     maxlength="254" value="{{ invitation.email }}" readonly required>
+              <div class="form-text">Adres, na który przyszło zaproszenie.</div>
+              {% else %}
               <input type="email" id="email" name="email" class="form-control"
                      maxlength="254" autocomplete="email" required>
+              {% endif %}
             </div>
 
             <div class="mb-3">

@@ -1,4 +1,4 @@
-from flask import Flask, flash, redirect, url_for
+from flask import Flask, flash, redirect, request, url_for
 
 from operations.user.RegisterUserCommand import RegisterUserCommand
 from routes.user import read_register_form
@@ -10,7 +10,14 @@ def register(app: Flask) -> None:
     @page("register.html", write=True)
     def register_submit(register_user: RegisterUserCommand):
         data = read_register_form()
-        register_user.execute(**data)
+        invite_token = request.form.get("invite", "")
+        register_user.execute(**data, invitation_token=invite_token)
 
-        flash("Konto zostało założone. Możesz się zalogować.")
+        if invite_token:
+            flash(
+                "Konto zostało założone i dołączono Cię do personelu placówki. "
+                "Możesz się zalogować."
+            )
+        else:
+            flash("Konto zostało założone. Możesz się zalogować.")
         return redirect(url_for("login"), code=303)

@@ -38,13 +38,53 @@
   {{ pagination_nav(pagination, "panel_employees", shelter_id=g.shelter['id']) }}
 </div></div>
 
+{% if invitations %}
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6 mb-3">Oczekujące zaproszenia</h2>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr><th>E-mail</th><th>Rola</th><th>Wysłano (UTC)</th><th>Ważne do (UTC)</th>{% if can_manage %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for i in invitations %}
+        <tr>
+          <td>{{ i.email }}</td>
+          <td>
+            {% if i.is_manager %}<span class="badge text-bg-info">Kierownik</span>
+            {% else %}<span class="badge text-bg-light">Pracownik</span>{% endif %}
+          </td>
+          <td>{{ i.created_at }}</td>
+          <td>
+            {{ i.expires_at }}
+            {% if i.is_expired %}<span class="badge text-bg-warning ms-1">Wygasło</span>{% endif %}
+          </td>
+          {% if can_manage %}
+          <td class="text-end">
+            <form method="post" action="{{ url_for('panel_invitation_revoke', shelter_id=g.shelter['id'], invitation_id=i.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Anuluj</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can_manage %}
+  <div class="form-text">Aby wysłać zaproszenie ponownie, dodaj ten adres jeszcze raz — poprzedni link przestanie działać.</div>
+  {% endif %}
+</div></div>
+{% endif %}
+
 {% if can_manage %}
 <div class="card"><div class="card-body">
   <h2 class="h6 mb-3">Dodaj pracownika</h2>
   <form method="post" action="{{ url_for('panel_employee_assign', shelter_id=g.shelter['id']) }}" class="row g-2 align-items-end">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="col-md-6">
-      <label for="email" class="form-label">E-mail konta w portalu</label>
+      <label for="email" class="form-label">E-mail pracownika</label>
       <input type="email" id="email" name="email" class="form-control" required>
     </div>
     <div class="col-md-3">
@@ -57,7 +97,7 @@
       <button type="submit" class="btn btn-primary w-100">Dodaj</button>
     </div>
   </form>
-  <div class="form-text">Osoba musi mieć aktywne konto w portalu.</div>
+  <div class="form-text">Jeśli osoba nie ma jeszcze konta w portalu, wyślemy jej zaproszenie do rejestracji.</div>
 </div></div>
 {% endif %}
 {% endblock %}

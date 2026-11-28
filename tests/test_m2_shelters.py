@@ -14,6 +14,7 @@ from operations.shelter.RejectShelterRegistrationCommand import (
     RejectShelterRegistrationCommand,
 )
 from operations.shelter.RemoveShelterEmployeeCommand import RemoveShelterEmployeeCommand
+from operations.shelter.RevokeShelterInvitationCommand import RevokeShelterInvitationCommand
 from operations.shelter.ResubmitShelterRegistrationCommand import (
     ResubmitShelterRegistrationCommand,
 )
@@ -25,6 +26,7 @@ from operations.shelter.UnblockShelterCommand import UnblockShelterCommand
 from operations.demo.SeedDemoDataCommand import SHELTERS, SeedDemoDataCommand
 from operations.user.BlockUserCommand import BlockUserCommand
 from operations.user.CreateUserCommand import CreateUserCommand
+from operations.user.RegisterUserCommand import RegisterUserCommand
 
 
 def _run(app, cls, **kwargs):
@@ -276,9 +278,14 @@ def test_assign_requires_active_account(app, world):
     with pytest.raises(BusinessRuleError):
         _run(app, AssignShelterEmployeeCommand, actor_id=world["manager_a"],
              shelter_id=world["shelter_a"], email="user@example.com")
+    # Zablokowane konto nie dostaje też zaproszenia.
+    assert _open_invitations(app, world["shelter_a"]) == []
+
+
+def test_assign_rejects_invalid_email(app, world):
     with pytest.raises(BusinessRuleError):
         _run(app, AssignShelterEmployeeCommand, actor_id=world["manager_a"],
-             shelter_id=world["shelter_a"], email="nikt@example.com")
+             shelter_id=world["shelter_a"], email="to-nie-mail")
 
 
 def test_assign_duplicate_rejected(app, world):
@@ -295,6 +302,164 @@ def test_cannot_remove_last_manager(app, world):
     _run(app, AssignShelterEmployeeCommand, actor_id=world["manager_a"], shelter_id=sid,
          email="user@example.com", is_manager=True)
     _run(app, RemoveShelterEmployeeCommand, actor_id=world["manager_a"], shelter_id=sid, user_id=world["manager_a"])
+
+
+# --- Zaproszenia do personelu dla osób bez konta -------------------------
+
+def _invite(app, world, email="nowy@example.com", *, shelter="shelter_a", is_manager=False):
+    manager = "manager_a" if shelter == "shelter_a" else "manager_b"
+    result = _run(app, AssignShelterEmployeeCommand, actor_id=world[manager],
+                  shelter_id=world[shelter], email=email, is_manager=is_manager,
+                  base_url="http://portal.test/")
+    assert result["status"] == "invited"
+    return result
+
+
+def _open_invitations(app, shelter_id):
+    with app.extensions["db_engine"].connect() as conn:
+        return conn.execute(text("""
+            SELECT email FROM shelter_invitations
+            WHERE shelter_id = :s AND accepted_at IS NULL AND revoked_at IS NULL
+        """), {"s": shelter_id}).scalars().all()
+
+
+def _employment(app, shelter_id, email):
+    with app.extensions["db_engine"].connect() as conn:
+        return conn.execute(text("""
+            SELECT e.is_manager, e.assigned_by FROM shelter_employees e
+            JOIN users u ON u.id = e.user_id
+            WHERE e.shelter_id = :s AND u.email = :e
+        """), {"s": shelter_id, "e": email}).mappings().first()
+
+
+def _register(app, email, token):
+    return _run(app, RegisterUserCommand, email=email, password="demo1234",
+                first_name="Nowa", last_name="Osoba", invitation_token=token)
+
+
+def test_invite_person_without_account_sends_mail(app, client, world):
+    sid = world["shelter_a"]
+    _login(client, "a@example.com")
+    resp = client.post(f"/panel/shelters/{sid}/employees",
+                       data={"email": "nowy@example.com", "is_manager": "1"})
+    assert resp.status_code == 303
+    assert _open_invitations(app, sid) == ["nowy@example.com"]
+
+    mails = _mails(app)
+    assert "nowy@example.com" in mails
+    assert "Schronisko A" in mails
+    assert "/register?invite=" in mails
+
+    page_html = client.get(f"/panel/shelters/{sid}/employees").get_data(as_text=True)
+    assert "Oczekujące zaproszenia" in page_html
+    assert "nowy@example.com" in page_html
+
+
+def test_register_with_invitation_assigns_to_shelter(app, client, world):
+    token = _invite(app, world, is_manager=True)["token"]
+
+    form = client.get(f"/register?invite={token}").get_data(as_text=True)
+    assert "Schronisko A" in form
+    assert 'value="nowy@example.com"' in form
+
+    resp = client.post("/register", data={
+        "first_name": "Nowa", "last_name": "Osoba", "email": "nowy@example.com",
+        "password": "demo1234", "password_confirm": "demo1234", "invite": token,
+    })
+    assert resp.status_code == 303
+
+    employment = _employment(app, world["shelter_a"], "nowy@example.com")
+    assert employment["is_manager"] == 1
+    assert employment["assigned_by"] == world["manager_a"]
+    assert _open_invitations(app, world["shelter_a"]) == []
+
+    # Link jest jednorazowy.
+    assert "Schronisko A" not in client.get(f"/register?invite={token}").get_data(as_text=True)
+
+
+def test_registration_accepts_invitations_from_all_shelters(app, world):
+    token = _invite(app, world)["token"]
+    _invite(app, world, shelter="shelter_b")
+    _register(app, "NOWY@example.com", token)
+    assert _employment(app, world["shelter_a"], "nowy@example.com") is not None
+    assert _employment(app, world["shelter_b"], "nowy@example.com") is not None
+
+
+def test_registration_without_token_does_not_assign(app, world):
+    _invite(app, world)
+    _register(app, "nowy@example.com", "")
+    assert _employment(app, world["shelter_a"], "nowy@example.com") is None
+    assert _open_invitations(app, world["shelter_a"]) == ["nowy@example.com"]
+
+
+def test_invitation_token_requires_matching_email(app, world):
+    token = _invite(app, world)["token"]
+    with pytest.raises(BusinessRuleError):
+        _register(app, "ktos-inny@example.com", token)
+    with pytest.raises(BusinessRuleError):
+        _register(app, "nowy@example.com", "zly-token")
+
+
+def test_reinvite_replaces_previous_link(app, world):
+    old = _invite(app, world)["token"]
+    new = _invite(app, world)["token"]
+    assert _open_invitations(app, world["shelter_a"]) == ["nowy@example.com"]
+    with pytest.raises(BusinessRuleError):
+        _register(app, "nowy@example.com", old)
+    _register(app, "nowy@example.com", new)
+    assert _employment(app, world["shelter_a"], "nowy@example.com") is not None
+
+
+def test_revoked_invitation_cannot_be_used(app, client, world):
+    result = _invite(app, world)
+    sid = world["shelter_a"]
+    _login(client, "a@example.com")
+    resp = client.post(f"/panel/shelters/{sid}/invitations/{result['invitation_id']}/revoke")
+    assert resp.status_code == 303
+    assert _open_invitations(app, sid) == []
+    with pytest.raises(BusinessRuleError):
+        _register(app, "nowy@example.com", result["token"])
+
+
+def test_cannot_revoke_other_shelters_invitation(app, world):
+    result = _invite(app, world)
+    from operations.errors import NotFoundError
+    with pytest.raises(NotFoundError):
+        _run(app, RevokeShelterInvitationCommand, actor_id=world["manager_b"],
+             shelter_id=world["shelter_b"], invitation_id=result["invitation_id"])
+
+
+def test_expired_invitation_cannot_be_used(app, world):
+    token = _invite(app, world)["token"]
+    with app.extensions["db_engine"].connect() as conn:
+        conn.execute(text("UPDATE shelter_invitations SET expires_at = '2000-01-01T00:00:00Z'"))
+        conn.commit()
+    with pytest.raises(BusinessRuleError):
+        _register(app, "nowy@example.com", token)
+
+
+def test_invitation_from_blocked_shelter_cannot_be_used(app, world):
+    token = _invite(app, world)["token"]
+    _run(app, BlockShelterCommand, actor_id=world["admin"], shelter_id=world["shelter_a"], reason="spam")
+    with pytest.raises(BusinessRuleError):
+        _register(app, "nowy@example.com", token)
+
+
+def test_invitation_link_when_account_already_exists(app, client, world):
+    token = _invite(app, world)["token"]
+    _user(app, "nowy@example.com")
+    resp = client.get(f"/register?invite={token}")
+    assert resp.status_code == 303
+    assert "/login" in resp.headers["Location"]
+
+
+def test_non_manager_cannot_revoke_invitation(app, client, world):
+    result = _invite(app, world)
+    sid = world["shelter_a"]
+    _run(app, AssignShelterEmployeeCommand, actor_id=world["manager_a"], shelter_id=sid, email="user@example.com")
+    _login(client, "user@example.com")
+    resp = client.post(f"/panel/shelters/{sid}/invitations/{result['invitation_id']}/revoke")
+    assert resp.status_code == 403
 
 
 # --- Blokada (R5) ---------------------------------------------------------

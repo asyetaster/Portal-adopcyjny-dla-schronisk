@@ -28,8 +28,9 @@ flask --app app run --debug         # hot reloading (.py i szablony) + debugger 
 python database.py                  # wykonuje tylko nowe pliki z migrations/, danych nie kasuje
 ```
 
-Zmiany struktury bazy dodajemy jako nowy plik `migrations/NNNN_opis.sql`
-(kolejny numer), a nie w `schema.sql`. Wykonanych migracji nie edytujemy.
+Cała struktura bazy to pliki `migrations/NNNN_opis.sql`; schemat początkowy
+to `0000_initial_schema.sql`. Zmiany dodajemy jako nowy plik (kolejny numer).
+Wykonanych migracji nie edytujemy.
 Szczegóły na początku `database.py`.
 
 # Instalacja Windows

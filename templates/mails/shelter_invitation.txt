@@ -1,0 +1,14 @@
+Dzień dobry,
+
+{{ inviter_name }} zaprasza Cię do personelu placówki „{{ shelter_name }}” w Portalu adopcyjnym (rola: {{ role }}).
+
+Aby dołączyć, załóż konto, korzystając z linku:
+
+{{ register_url }}
+
+Po założeniu konta zostaniesz od razu przypisany(-a) do placówki.
+Link jest ważny do {{ expires_at }} (UTC).
+
+Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość.
+
+Zespół Portalu adopcyjnego
