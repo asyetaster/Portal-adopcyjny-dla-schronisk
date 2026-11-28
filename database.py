@@ -3,13 +3,14 @@
 ``python database.py`` tworzy bazę albo dopisuje brakujące migracje. Można go
 uruchamiać wielokrotnie, także na bazie produkcyjnej - nie kasuje danych.
 
-- ``schema.sql`` to stan bazy sprzed wprowadzenia migracji (same
-  ``CREATE ... IF NOT EXISTS``). Nie zmieniamy go już.
-- Każda zmiana struktury to nowy plik ``migrations/NNNN_opis.sql``
-  (kolejny numer, małe litery, cyfry i ``_``). Plik wykonuje się raz,
-  w jednej transakcji, a jego nazwa trafia do tabeli ``schema_migrations``.
-  Wykonanego pliku nie edytujemy - poprawkę dodajemy jako kolejną migrację.
-- Plik migracji nie może zawierać ``BEGIN``/``COMMIT`` (transakcję otwiera runner).
+- Cała struktura bazy to pliki ``migrations/NNNN_opis.sql`` (kolejny numer,
+  małe litery, cyfry i ``_``). ``0000_initial_schema.sql`` to schemat
+  początkowy (dawny ``schema.sql``).
+- Każdy plik wykonuje się raz, w jednej transakcji, a jego nazwa trafia do
+  tabeli ``schema_migrations``. Wykonanego pliku nie edytujemy - poprawkę
+  dodajemy jako kolejną migrację.
+- Plik migracji nie może zawierać ``BEGIN``/``COMMIT`` (transakcję otwiera
+  runner) ani ``PRAGMA`` wymagających działania poza transakcją.
 """
 
 import os
@@ -21,7 +22,6 @@ from sqlalchemy import Engine, create_engine, event
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATABASE_URL = f"sqlite:///{BASE_DIR / 'app.db'}"
-SCHEMA_PATH = BASE_DIR / "schema.sql"
 MIGRATIONS_DIR = BASE_DIR / "migrations"
 
 # Nazwa pliku trafia do skryptu SQL jako tekst, więc dopuszczamy tylko
@@ -62,13 +62,7 @@ def _fix_sqlite_transactions(engine: Engine) -> None:
 
 
 def init_db(engine: Engine) -> list[str]:
-    """Wykonuje schema.sql, a potem brakujące migracje. Zwraca wykonane migracje."""
-    script = SCHEMA_PATH.read_text(encoding="utf-8")
-    raw = engine.raw_connection()
-    try:
-        raw.driver_connection.executescript(script)
-    finally:
-        raw.close()
+    """Wykonuje brakujące migracje (od ``0000_initial_schema``). Zwraca wykonane."""
     return apply_migrations(engine)
 
 

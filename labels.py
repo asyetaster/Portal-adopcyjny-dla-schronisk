@@ -1,4 +1,4 @@
-"""Polskie etykiety wartości enumów z schema.sql - jedno miejsce.
+"""Polskie etykiety wartości enumów ze schematu bazy (migrations/) - jedno miejsce.
 
 W szablonach: ``{{ application.status|label("adoption") }}``.
 Brak etykiety => zwracana jest sama wartość (nic się nie wysypuje),

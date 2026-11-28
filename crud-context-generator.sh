@@ -17,7 +17,7 @@ for arg in "$@"; do
 done
 
 if [[ "$with_database" == true ]]; then
-  tail -n +1 schema.sql
+  tail -n +1 migrations/*.sql
 fi
 
 printf '\n\n'

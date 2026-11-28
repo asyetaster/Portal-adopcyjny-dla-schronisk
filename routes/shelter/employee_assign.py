@@ -10,11 +10,19 @@ def register(app: Flask) -> None:
     @shelter_required(manager=True, write=True)
     @page("panel/employees/list.html", write=True)
     def panel_employee_assign(shelter_id: int, assign: AssignShelterEmployeeCommand):
-        assign.execute(
+        email = request.form.get("email", "").strip()
+        result = assign.execute(
             actor_id=g.user["id"],
             shelter_id=shelter_id,
-            email=request.form.get("email", ""),
+            email=email,
             is_manager=request.form.get("is_manager") == "1",
+            base_url=request.host_url,
         )
-        flash("Dodano pracownika.")
+        if result["status"] == "invited":
+            flash(
+                f"Na adres {email} nie ma konta w portalu. Wysłaliśmy zaproszenie "
+                "do rejestracji - po założeniu konta osoba dołączy do personelu."
+            )
+        else:
+            flash("Dodano pracownika.")
         return redirect(url_for("panel_employees", shelter_id=shelter_id), code=303)

@@ -1,11 +1,15 @@
 -- =====================================================================
--- Portal adopcyjny dla schronisk: proponowany schemat bazy (SQLite)
+-- Portal adopcyjny dla schronisk: schemat początkowy (SQLite)
 -- Źródło: docs/db-diagram/erd.md (diagram + sekcja 3. Ograniczenia)
 --
--- UWAGA: to stan bazy sprzed wprowadzenia migracji. Tego pliku już nie
--- zmieniamy - każda zmiana struktury to nowy plik w migrations/
--- (opis w database.py). Działająca baza nie wykona ponownie zmian z tego
--- pliku, bo wszystko tu jest CREATE ... IF NOT EXISTS.
+-- Migracja zerowa = dawny schema.sql (stan bazy sprzed systemu migracji).
+-- Jak każdej wykonanej migracji, tego pliku już nie zmieniamy - zmiany
+-- struktury to kolejne pliki w migrations/ (opis w database.py).
+--
+-- WAŻNE: wszystko tu musi zostać CREATE ... IF NOT EXISTS. Bazy założone
+-- przed wprowadzeniem tej migracji (np. produkcja) mają już te tabele,
+-- a nie mają wpisu 0000 w schema_migrations - wykonują więc ten plik raz
+-- jako no-op i tylko go zapisują.
 --
 -- Konwencje (szczegóły w docs/db-diagram/README.md):
 --   * PK: INTEGER PRIMARY KEY
@@ -16,12 +20,11 @@
 --   * json: TEXT z json.dumps()
 --   * updated_at ustawia aplikacja przy każdym UPDATE (brak triggerów)
 --
--- SQLite domyślnie NIE sprawdza kluczy obcych. PRAGMA poniżej działa
--- tylko dla połączenia, które wykonuje ten skrypt. Każde połączenie
--- aplikacji musi ją ustawić samo (np. w handlerze "connect" w database.py).
+-- SQLite domyślnie NIE sprawdza kluczy obcych. Każde połączenie aplikacji
+-- włącza je samo (PRAGMA foreign_keys = ON w handlerze "connect"
+-- w database.py). W migracji PRAGMA nic by nie dała - działa tylko poza
+-- transakcją, a migracje wykonują się w transakcji.
 -- =====================================================================
-
-PRAGMA foreign_keys = ON;
 
 
 CREATE TABLE IF NOT EXISTS users (
