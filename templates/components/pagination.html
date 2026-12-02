@@ -1,0 +1,49 @@
+{# Reużywalna paginacja dla list (kart).
+
+   Użycie w szablonie:
+     {% from "components/pagination.html" import pagination as pagination_nav %}
+     {{ pagination_nav(pagination, "favorites_list") }}
+
+   `pagination` — słownik z metadanymi zwracany przez query (page, limit,
+       total, total_pages, has_next, has_previous).
+   `endpoint` — nazwa trasy Flaska, do której budujemy linki (url_for).
+   `**kwargs` — dodatkowe parametry URL przekazywane do url_for, np. filtry:
+       {{ pagination_nav(pagination, "user_list", q=foo, status="active") }}
+   (Jinja zbiera nadmiarowe argumenty nazwane w magicznej zmiennej `kwargs`.) #}
+{% macro pagination(p, endpoint) %}
+<div class="pagination">
+  <span class="pagination-info">
+    {%- if p.total == 0 %}
+      Brak rekordów
+    {%- else %}
+      Wyświetlanie {{ (p.page - 1) * p.limit + 1 }}–{{ [p.page * p.limit, p.total] | min }} z {{ p.total }} rekordów
+    {%- endif %}
+  </span>
+
+  {%- if p.total_pages > 1 %}
+  <nav aria-label="Paginacja">
+    <ul class="pagination-list">
+      <li class="pagination-item {{ 'disabled' if not p.has_previous else '' }}">
+        {%- if p.has_previous %}
+        <a class="pagination-link" href="{{ url_for(endpoint, page=p.page - 1, **kwargs) }}">Poprzednia</a>
+        {%- else %}
+        <span class="pagination-link">Poprzednia</span>
+        {%- endif %}
+      </li>
+      {% for n in range(1, p.total_pages + 1) %}
+      <li class="pagination-item {{ 'active' if n == p.page else '' }}">
+        <a class="pagination-link" href="{{ url_for(endpoint, page=n, **kwargs) }}">{{ n }}</a>
+      </li>
+      {% endfor %}
+      <li class="pagination-item {{ 'disabled' if not p.has_next else '' }}">
+        {%- if p.has_next %}
+        <a class="pagination-link" href="{{ url_for(endpoint, page=p.page + 1, **kwargs) }}">Następna</a>
+        {%- else %}
+        <span class="pagination-link">Następna</span>
+        {%- endif %}
+      </li>
+    </ul>
+  </nav>
+  {%- endif %}
+</div>
+{% endmacro %}

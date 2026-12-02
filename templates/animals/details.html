@@ -28,6 +28,19 @@
     <p>
       <span class="tag">{{ animal.status|label("animal") }}</span>
       {% for tag in animal.temperament_tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+      {% if g.user and animal.is_favorite is defined %}
+        {% if animal.is_favorite %}
+          <form method="post" action="{{ url_for('favorites_remove', animal_id=animal.id) }}" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-favorite" title="Usuń z ulubionych">★ Usuń z ulubionych</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('favorites_add', animal_id=animal.id) }}" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-favorite" title="Dodaj do ulubionych">☆ Dodaj do ulubionych</button>
+          </form>
+        {% endif %}
+      {% endif %}
     </p>
 
     {% if animal.needs_confirmation %}
