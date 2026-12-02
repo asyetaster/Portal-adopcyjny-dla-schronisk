@@ -9,7 +9,19 @@ PRZYJAZNA = "Schronisko „Przyjazna Łapa”"
 PSISKO = "Schronisko „Psisko”"
 KOCIE_SERCE = "Fundacja Kocie Serce"
 
-PHOTOS = {"Dog": "img/demo-dog.svg", "Cat": "img/demo-cat.svg"}
+# Zdjęcia poglądowe (pliki w static/img/animals/). Kilka na gatunek, żeby karty nie wyglądały identycznie.
+# Wcześniej były tu img/demo-dog.svg i img/demo-cat.svg (nadal leżą w static/img jako zapasowe).
+PHOTOS = {
+    "Dog": ["img/animals/bruno.jpg", "img/animals/luna.jpg", "img/animals/rudy.jpg",
+            "img/animals/mela.jpg", "img/animals/luna2.jpg"],
+    "Cat": ["img/animals/mruczek.jpg"],
+}
+
+
+def photo_for(species: str, index: int) -> str:
+    """Zdjęcie poglądowe dla zwierzęcia o danym numerze (po kolei z listy gatunku)."""
+    pool = PHOTOS[species]
+    return pool[index % len(pool)]
 
 NO_DATA = dict(
     good_with_children="Unknown", good_with_dogs="Unknown",
