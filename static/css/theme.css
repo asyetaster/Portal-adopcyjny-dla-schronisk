@@ -84,3 +84,6 @@ dl.facts dt{color:var(--muted);font-weight:600}dl.facts dd{margin:0}
 .filters button{display:inline-flex;align-items:center;height:48px;padding-top:0;padding-bottom:0}
 .filters>a{display:inline-flex;align-items:center;height:48px}
 @media (max-width:600px){.filters .field,.filters fieldset{flex:1 1 100%}}
+/* panel i administracja: formularze filtrów mają mieć pełną szerokość (nie 640px jak formularze na stronie publicznej) */
+main.flex-grow-1 form{max-width:none}
+main.flex-grow-1 form.row .form-control,main.flex-grow-1 form.row .form-select{min-width:0}
