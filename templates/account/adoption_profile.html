@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "components/field.html" import field, select, tristate %}
+{% block title %}Profil warunków adopcyjnych{% endblock %}
+
+{% block content %}
+<h1>Profil warunków adopcyjnych</h1>
+
+<p class="hint">
+  To Twoje prywatne preferencje. Ułatwiają one dopasowanie do zwierząt
+  i są przesyłane ze zgłoszeniem adopcyjnym (kopia z chwili wysłania).
+  <strong>Nie są widoczne publicznie.</strong>
+</p>
+
+<form method="post" action="{{ url_for('adoption_profile_update') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <h2>Domownikowie</h2>
+
+  {{ tristate("has_children", "Dzieci w domu", profile.has_children,
+         help="Czy w domu przebywają dzieci?") }}
+
+  {{ tristate("has_dogs", "Psy w domu", profile.has_dogs,
+         help="Czy masz już psy?") }}
+
+  {{ tristate("has_cats", "Koty w domu", profile.has_cats,
+         help="Czy masz już koty?") }}
+
+  <h2>Twoje możliwości</h2>
+
+  {{ select("experience", "Doświadczenie z zwierzętami", profile.experience,
+         options=[("", "— nie podano —"), ("None", "Brak"), ("Basic", "Podstawowe"), ("Experienced", "Doświadczony")],
+         help="Jak oceniasz swoje doświadczenie w opiece?") }}
+
+  {{ select("activity_level", "Poziom aktywności", profile.activity_level,
+         options=[("", "— nie podano —"), ("Low", "Niska (krótkie spacery)"), ("Medium", "Średnia (spacery + zabawa)"), ("High", "Wysoka (długie spacery, sport)")],
+         help="Ile czasu i energii możesz poświęcić zwierzęciu dziennie?") }}
+
+  {{ tristate("special_care_ready", "Gotowość na szczególną opiekę", profile.special_care_ready,
+         help="Czy jesteś gotowy na zwierzę wymagające leczenia/wspomagania?") }}
+
+  {{ field("additional_info", "Dodatkowe informacje", profile.additional_info,
+         type="textarea", rows=4,
+         help="Cokolwiek chcesz przekazać schronisku o swoich warunkach (opcjonalnie).") }}
+
+  <button type="submit">Zapisz profil</button>
+</form>
+{% endblock %}

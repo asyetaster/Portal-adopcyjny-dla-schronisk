@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/compatibility.html" import compatibility %}
 {% block title %}{{ animal.name }}{% endblock %}
 
 {% block content %}
@@ -10,6 +11,15 @@
       <div class="main">
         <img src="{{ url_for('static', filename=animal.photos[0].file_path) }}"
              alt="{{ animal.photos[0].alt_text or ('Zdjęcie: ' ~ animal.name) }}">
+        {% if g.user and animal.is_favorite is defined %}
+          <button type="button" class="favorite-btn"
+                  data-animal-id="{{ animal.id }}"
+                  data-is-favorite="{{ '1' if animal.is_favorite else '0' }}"
+                  title="{{ 'Usuń z ulubionych' if animal.is_favorite else 'Dodaj do ulubionych' }}"
+                  aria-pressed="{{ 'true' if animal.is_favorite else 'false' }}">
+            {{ '★' if animal.is_favorite else '☆' }}
+          </button>
+        {% endif %}
       </div>
       {% if animal.photos|length > 1 %}
       <div class="thumbs">
@@ -28,19 +38,6 @@
     <p>
       <span class="tag">{{ animal.status|label("animal") }}</span>
       {% for tag in animal.temperament_tags %}<span class="tag">{{ tag }}</span>{% endfor %}
-      {% if g.user and animal.is_favorite is defined %}
-        {% if animal.is_favorite %}
-          <form method="post" action="{{ url_for('favorites_remove', animal_id=animal.id) }}" style="display:inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn-favorite" title="Usuń z ulubionych">★ Usuń z ulubionych</button>
-          </form>
-        {% else %}
-          <form method="post" action="{{ url_for('favorites_add', animal_id=animal.id) }}" style="display:inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn-favorite" title="Dodaj do ulubionych">☆ Dodaj do ulubionych</button>
-          </form>
-        {% endif %}
-      {% endif %}
     </p>
 
     {% if animal.needs_confirmation %}
@@ -58,6 +55,19 @@
       <dt>Wielkość</dt><dd>{{ animal.size|label("size") if animal.size else 'nieustalona' }}</dd>
       <dt>Dane potwierdzone</dt><dd>{{ animal.last_confirmed_at[:10] if animal.last_confirmed_at else '—' }}</dd>
     </dl>
+
+    {# M4: Dopasowanie profilu warunków #}
+    {% if g.user %}
+      <h3>Twoje dopasowanie</h3>
+      {% if animal.compatibility is defined and animal.compatibility.has_profile %}
+        {{ compatibility(animal.compatibility['items']) }}
+      {% else %}
+        <p class="hint">
+          Uzupełnij <a href="{{ url_for('adoption_profile_edit') }}">profil warunków adopcyjnych</a>,
+          aby zobaczyć dopasowanie do tego zwierzęcia.
+        </p>
+      {% endif %}
+    {% endif %}
     {# M4: przycisk ulubionych i dopasowanie. M5: „Zgłoś zainteresowanie”. M7: terminy spacerów. M8: „Nakarm psiaka”. #}
   </div>
 </div>

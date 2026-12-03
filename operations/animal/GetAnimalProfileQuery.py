@@ -2,12 +2,15 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.common import NEEDS_CONFIRMATION_SQL, VISIBLE_ANIMAL_SQL
+from operations.adoption.EvaluateAnimalCompatibilityQuery import EvaluateAnimalCompatibilityQuery
+from operations.adoption.GetMyAdoptionConditionsQuery import GetMyAdoptionConditionsQuery
 
 
 class GetAnimalProfileQuery:
     """Publiczna karta zwierzęcia; ``None``, gdy karta nie jest widoczna (BR-012, R6).
 
-    ``viewer_id`` (zalogowany użytkownik albo 0) posłuży do ``is_favorite``.
+    ``viewer_id`` (zalogowany użytkownik albo 0) posłuży do ``is_favorite``
+    i ``compatibility`` (dopasowanie profilu).
     Wynik nie zawiera żadnych danych osobowych.
     """
 
@@ -67,4 +70,10 @@ class GetAnimalProfileQuery:
         animal["temperament_tags"] = (
             animal["temperament"].split(",") if animal["temperament"] else []
         )
+
+        # Dopasowanie profilu (tylko dla zalogowanego użytkownika)
+        if viewer_id:
+            eval_query = EvaluateAnimalCompatibilityQuery(self.connection)
+            animal["compatibility"] = eval_query.execute(viewer_id, animal_id)
+
         return animal

@@ -1,4 +1,4 @@
-from flask import Flask, request
+from flask import Flask, request, g
 
 from labels import LABELS
 from operations.animal import SIZES, SPECIES
@@ -46,6 +46,7 @@ def register(app: Flask) -> None:
             shelter = get_shelter.execute(shelter_id)  # None, gdy niezatwierdzona
 
         page_num = max(request.args.get("page", 1, type=int), 1)
+        viewer_id = g.user["id"] if g.user else 0
         result = search_animals.execute(
             text=values["text"],
             shelter_id=shelter["id"] if shelter else 0,
@@ -54,12 +55,13 @@ def register(app: Flask) -> None:
             sizes=",".join(values["sizes"]),
             voivodeship=values["voivodeship"],
             city=values["city"],
-            # „Do 6 lat” obejmuje zwierzę, które skończyło 6 lat (do 6 lat i 11 miesięcy).
+            # "Do 6 lat" obejmuje zwierzę, które skończyło 6 lat (do 6 lat i 11 miesięcy).
             age_from_months=values["age_from"] * 12 if values["age_from"] is not None else -1,
             age_to_months=values["age_to"] * 12 + 11 if values["age_to"] is not None else -1,
             include_in_progress=values["in_progress"],
             sort=values["sort"],
             page=page_num,
+            viewer_id=viewer_id,
         )
 
         # Parametry do linków paginacji i „Wyczyść filtry” (bez wartości domyślnych).

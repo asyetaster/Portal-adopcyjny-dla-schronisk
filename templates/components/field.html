@@ -1,0 +1,82 @@
+{# Pole formularza (input, textarea).
+
+   Użycie:
+     {% from "components/field.html" import field %}
+     {{ field("email", "E-mail", user.email, type="email", required=true) }}
+
+   Parametry:
+     name, label, value, type="text", required=false, help="", error="",
+     rows=3 (dla textarea), maxlength, autocomplete. #}
+{% macro field(name, label, value="", type="text", required=false, help="", error="", rows=3, maxlength=255, autocomplete="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+  {% if type == "textarea" %}
+    <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+              {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+              {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+              {% if required %}required{% endif %}>{{ value or "" }}</textarea>
+  {% else %}
+    <input type="{{ type }}" id="{{ name }}" name="{{ name }}"
+           value="{{ value or "" }}"
+           {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% if required %}required{% endif %}>
+  {% endif %}
+  {% if help %}<span class="hint">{{ help }}</span>{% endif %}
+  {% if error %}<span class="error">{{ error }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{# Pole select.
+
+   Użycie:
+     {% from "components/field.html" import select %}
+     {{ select("experience", "Doświadczenie", profile.experience,
+            options=[("", "—"), ("None", "Brak"), ("Basic", "Podstawowe")]) %}
+
+   Parametry:
+     options: lista krotek (value, label). #}
+{% macro select(name, label, value="", options=(), required=false, help="", error="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+  <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}>
+    {% for opt_value, opt_label in options %}
+      <option value="{{ opt_value }}" {% if opt_value == value %}selected{% endif %}>{{ opt_label }}</option>
+    {% endfor %}
+  </select>
+  {% if help %}<span class="hint">{{ help }}</span>{% endif %}
+  {% if error %}<span class="error">{{ error }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{# Pole trójstanowe: Tak / Nie / Bez odpowiedzi.
+
+   Użycie:
+     {% from "components/field.html" import tristate %}
+     {{ tristate("has_children", "Dzieci w domu", profile.has_children) }}
+
+   Wartość value: "1" (Tak), "0" (Nie), "" (Bez odpowiedzi).
+   Zapisuje do bazy jako "1"/"0"/"". #}
+{% macro tristate(name, label, value="", required=false, help="", error="") %}
+<div class="field tristate">
+  <div class="tristate-row">
+    <label class="tristate-label" for="{{ name }}_1">{{ label }}{% if required %} *{% endif %}</label>
+    <div class="tristate-options">
+      <label class="radio-inline">
+        <input type="radio" id="{{ name }}_1" name="{{ name }}" value="1" {% if value == "1" %}checked{% endif %}>
+        Tak
+      </label>
+      <label class="radio-inline">
+        <input type="radio" id="{{ name }}_0" name="{{ name }}" value="0" {% if value == "0" %}checked{% endif %}>
+        Nie
+      </label>
+      <label class="radio-inline">
+        <input type="radio" id="{{ name }}_empty" name="{{ name }}" value="" {% if value == "" %}checked{% endif %}>
+        Bez odpowiedzi
+      </label>
+    </div>
+  </div>
+  {% if help %}<span class="hint">{{ help }}</span>{% endif %}
+  {% if error %}<span class="error">{{ error }}</span>{% endif %}
+</div>
+{% endmacro %}

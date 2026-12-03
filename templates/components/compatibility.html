@@ -1,0 +1,50 @@
+{# Komponent wyświetlający wynik dopasowania (compatibility).
+
+   Użycie:
+     {% from "components/compatibility.html" import compatibility %}
+     {{ compatibility(items) }}
+
+   `items` – lista słowników z evaluate():
+     [{criterion, category, explanation}, ...]
+
+   Kategorie: Match, Mismatch, NoData, NotApplicable. #}
+{% macro compatibility(items) %}
+{% if not items %}
+  <p class="hint">Brak danych do dopasowania.</p>
+{% else %}
+  <dl class="compatibility-list">
+    {% for item in items %}
+      {% set criterion = item.criterion %}
+      {% set category = item.category %}
+      {% set explanation = item.explanation %}
+      {% set label_map = {
+          "children": "Dzieci",
+          "dogs": "Psy",
+          "cats": "Koty",
+          "experience": "Doświadczenie",
+          "activity": "Aktywność",
+          "special_care": "Szczególna opieka",
+      } %}
+      <dt class="compat-criterion">{{ label_map.get(criterion, criterion) }}</dt>
+      <dd class="compat-result compat-{{ category.lower() }}">
+        <span class="compat-badge compat-{{ category.lower() }}">{{ category }}</span>
+        <span class="compat-explanation">{{ explanation }}</span>
+      </dd>
+    {% endfor %}
+  </dl>
+
+  <div class="compat-summary">
+    <h4>Podsumowanie</h4>
+    <ul>
+      <li class="match">✓ Zgodnych: {{ items|selectattr("category", "equalto", "Match")|list|length }}</li>
+      <li class="mismatch">✗ Rozbieżności: {{ items|selectattr("category", "equalto", "Mismatch")|list|length }}</li>
+      <li class="nodata">? Brak danych: {{ items|selectattr("category", "equalto", "NoData")|list|length }}</li>
+      <li class="notapplicable">– Nie dotyczy: {{ items|selectattr("category", "equalto", "NotApplicable")|list|length }}</li>
+    </ul>
+    <p class="hint">
+      <strong>Pamiętaj:</strong> Dopasowanie nie gwarantuje adopcji ani nie zastępuje rozmowy ze schroniskiem.
+      Rozbieżności oznaczają tematy do omówienia, a nie automatyczną odmowę.
+    </p>
+  </div>
+{% endif %}
+{% endmacro %}

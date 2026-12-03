@@ -17,6 +17,13 @@
     {% else %}
       <span class="no-photo">🐾</span>
     {% endif %}
+    <button type="button" class="favorite-btn"
+            data-animal-id="{{ a.id }}"
+            data-is-favorite="{{ '1' if is_favorite else '0' }}"
+            title="{{ 'Usuń z ulubionych' if is_favorite else 'Dodaj do ulubionych' }}"
+            aria-pressed="{{ 'true' if is_favorite else 'false' }}">
+      {{ '★' if is_favorite else '☆' }}
+    </button>
   </a>
   <div class="body">
     <h3><a href="{{ url_for('animal_details', animal_id=a.id) }}">{{ a.name }}</a></h3>
@@ -30,12 +37,6 @@
     {% if a.availability_label is defined %}
       {% if a.available %}<span class="tag ok">{{ a.availability_label|label("animal") }}</span>
       {% else %}<span class="tag warn">{{ a.availability_label }}</span>{% endif %}
-    {% endif %}
-    {% if is_favorite %}
-      <form method="post" action="{{ url_for('favorites_remove', animal_id=a.id) }}" class="favorite-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn-favorite" title="Usuń z ulubionych">★</button>
-      </form>
     {% endif %}
   </div>
 </article>
