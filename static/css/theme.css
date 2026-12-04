@@ -120,3 +120,7 @@ main.flex-grow-1 form.row .form-control,main.flex-grow-1 form.row .form-select{m
   font-size:18px;line-height:1;color:var(--brand)
 }
 .gallery .favorite-btn:hover{transform:scale(1.1);background:#fff;color:var(--pink)}
+
+/* czytelność w trybie ciemnym: teksty pomocnicze i podpowiedzi w polach */
+.form-text{color:var(--muted)!important}
+.form-control::placeholder{color:var(--muted)!important;opacity:1}
