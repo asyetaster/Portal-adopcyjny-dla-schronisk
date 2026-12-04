@@ -20,7 +20,7 @@ class SearchAnimalsQuery:
 
     - widoczność: ``VISIBLE_ANIMAL_SQL`` (nie szkic, nie ukryta, placówka zatwierdzona),
     - domyślnie tylko ``Available``; ``include_in_progress`` dodaje karty
-      „w trakcie adopcji” (BR-020),
+      "w trakcie adopcji" (BR-020),
     - wiek: karta pasuje, gdy jej przedział ma część wspólną z podanym (BR-016);
       karta bez podanego wieku nie pasuje do filtra wieku,
     - ``sizes``: CSV, np. ``"Small,Medium"``; ``-1`` przy wieku = brak granicy.
@@ -44,6 +44,7 @@ class SearchAnimalsQuery:
         sort: str = "published",
         page: int = 1,
         limit: int = 12,
+        viewer_id: int = 0,
     ) -> dict:
         conditions = [VISIBLE_ANIMAL_SQL]
         params: dict = {}
@@ -89,6 +90,15 @@ class SearchAnimalsQuery:
             params["age_to"] = age_to_months if age_to_months >= 0 else NO_UPPER_AGE_LIMIT
 
         where = "WHERE " + " AND ".join(f"({c.strip()})" for c in conditions)
+
+        # Dodaj is_favorite jeśli viewer_id
+        favorite_join = ""
+        favorite_select = "0 AS is_favorite"
+        if viewer_id:
+            favorite_join = "LEFT JOIN favorite_animals f ON f.animal_id = a.id AND f.user_id = :viewer_id"
+            favorite_select = "CASE WHEN f.animal_id IS NOT NULL THEN 1 ELSE 0 END AS is_favorite"
+            params["viewer_id"] = viewer_id
+
         return paginate(
             self.connection,
             count_sql=f"""
@@ -104,9 +114,11 @@ class SearchAnimalsQuery:
                     s.id AS shelter_id, s.name AS shelter_name,
                     s.city, s.voivodeship,
                     {MAIN_PHOTO_PATH_SQL} AS photo_path,
-                    {MAIN_PHOTO_ALT_SQL} AS photo_alt
+                    {MAIN_PHOTO_ALT_SQL} AS photo_alt,
+                    {favorite_select}
                 FROM animals a
                 JOIN shelters s ON s.id = a.shelter_id
+                {favorite_join}
                 {where}
                 ORDER BY {SORTS.get(sort, SORTS["published"])}
             """,

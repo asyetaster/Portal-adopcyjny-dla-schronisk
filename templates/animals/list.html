@@ -58,7 +58,7 @@
 
 <p class="meta">Znaleziono: {{ pagination.total }}</p>
 {% if animals %}
-  <div class="animal-grid">{% for a in animals %}{{ animal_card(a) }}{% endfor %}</div>
+  <div class="animal-grid">{% for a in animals %}{{ animal_card(a, is_favorite=a.is_favorite) }}{% endfor %}</div>
 {% else %}
   <p>Nie znaleziono zwierząt spełniających kryteria. Spróbuj poluzować filtry.</p>
 {% endif %}

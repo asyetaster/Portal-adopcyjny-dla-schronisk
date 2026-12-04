@@ -1,0 +1,1 @@
+"""Operacje modułu adopcji: ulubione, profil warunków, zgłoszenia, dopasowanie."""

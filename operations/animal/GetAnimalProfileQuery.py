@@ -2,13 +2,16 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.common import NEEDS_CONFIRMATION_SQL, VISIBLE_ANIMAL_SQL
+from operations.adoption.EvaluateAnimalCompatibilityQuery import EvaluateAnimalCompatibilityQuery
+from operations.adoption.GetMyAdoptionConditionsQuery import GetMyAdoptionConditionsQuery
 
 
 class GetAnimalProfileQuery:
     """Publiczna karta zwierzęcia; ``None``, gdy karta nie jest widoczna (BR-012, R6).
 
-    ``viewer_id`` (zalogowany użytkownik albo 0) zostaje w sygnaturze pod M4,
-    gdzie posłuży do ``is_favorite``. Wynik nie zawiera żadnych danych osobowych.
+    ``viewer_id`` (zalogowany użytkownik albo 0) posłuży do ``is_favorite``
+    i ``compatibility`` (dopasowanie profilu).
+    Wynik nie zawiera żadnych danych osobowych.
     """
 
     def __init__(self, connection: Connection):
@@ -21,7 +24,7 @@ class GetAnimalProfileQuery:
                     a.id, a.name, a.species, a.sex, a.breed, a.size,
                     a.age_min_months, a.age_max_months, a.description,
                     a.daily_needs, a.temperament, a.status, a.published_at,
-                    a.last_confirmed_at, a.donations_enabled,
+                    a.last_confirmed_at, a.donations_enabled, a.is_hidden,
                     {NEEDS_CONFIRMATION_SQL} AS needs_confirmation,
                     s.id AS shelter_id, s.name AS shelter_name, s.city, s.voivodeship,
                     s.street_address, s.postal_code, s.contact_email, s.contact_phone
@@ -34,6 +37,16 @@ class GetAnimalProfileQuery:
         if row is None:
             return None
         animal = dict(row)
+
+        # Sprawdź czy w ulubionych (tylko dla zalogowanego użytkownika)
+        if viewer_id:
+            fav = self.connection.execute(
+                text("SELECT 1 FROM favorite_animals WHERE user_id = :uid AND animal_id = :aid"),
+                {"uid": viewer_id, "aid": animal_id},
+            ).first()
+            animal["is_favorite"] = fav is not None
+        else:
+            animal["is_favorite"] = False
 
         photos = self.connection.execute(
             text("""
@@ -57,4 +70,10 @@ class GetAnimalProfileQuery:
         animal["temperament_tags"] = (
             animal["temperament"].split(",") if animal["temperament"] else []
         )
+
+        # Dopasowanie profilu (tylko dla zalogowanego użytkownika)
+        if viewer_id:
+            eval_query = EvaluateAnimalCompatibilityQuery(self.connection)
+            animal["compatibility"] = eval_query.execute(viewer_id, animal_id)
+
         return animal

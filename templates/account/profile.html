@@ -36,6 +36,10 @@
   <button type="submit">Zapisz</button>
 </form>
 
+<h2>Profil warunków adopcyjnych</h2>
+
+<p><a href="{{ url_for('adoption_profile_edit') }}">Uzupełnij / edytuj profil warunków</a></p>
+
 <h2>Zmiana adresu e-mail</h2>
 
 {% if profile.pending_email %}

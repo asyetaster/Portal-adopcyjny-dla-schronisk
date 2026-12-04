@@ -1,4 +1,4 @@
-{# Karta zwierzęcia na listach: katalog, strona główna, profil schroniska.
+{# Karta zwierzęcia na listach: katalog, strona główna, profil schroniska, ulubione.
 
    Użycie:
      {% from "components/animal_card.html" import animal_card %}
@@ -6,8 +6,10 @@
 
    `a` to element z SearchAnimalsQuery (photo_path, photo_alt, name, species, age_*,
    size, status, needs_confirmation, shelter_name, city).
-   `show_shelter=False` ukrywa placówkę, np. na jej własnym profilu. #}
-{% macro animal_card(a, show_shelter=True) %}
+   `show_shelter=False` ukrywa placówkę, np. na jej własnym profilu.
+   `is_favorite` – czy jest w ulubionych (dla przycisku).
+   `available` / `availability_label` – dla ulubionych (ukryte = niedostępne). #}
+{% macro animal_card(a, show_shelter=True, is_favorite=False) %}
 <article class="animal-card">
   <a class="photo" href="{{ url_for('animal_details', animal_id=a.id) }}" tabindex="-1" aria-hidden="true">
     {% if a.photo_path %}
@@ -15,6 +17,13 @@
     {% else %}
       <span class="no-photo">🐾</span>
     {% endif %}
+    <button type="button" class="favorite-btn"
+            data-animal-id="{{ a.id }}"
+            data-is-favorite="{{ '1' if is_favorite else '0' }}"
+            title="{{ 'Usuń z ulubionych' if is_favorite else 'Dodaj do ulubionych' }}"
+            aria-pressed="{{ 'true' if is_favorite else 'false' }}">
+      {{ '★' if is_favorite else '☆' }}
+    </button>
   </a>
   <div class="body">
     <h3><a href="{{ url_for('animal_details', animal_id=a.id) }}">{{ a.name }}</a></h3>
@@ -25,6 +34,10 @@
     {% if show_shelter %}<p class="meta">{{ a.shelter_name }}, {{ a.city }}</p>{% endif %}
     {% if a.status == 'AdoptionInProgress' %}<span class="tag info">{{ a.status|label("animal") }}</span>{% endif %}
     {% if a.needs_confirmation %}<span class="tag warn">Dostępność wymaga potwierdzenia</span>{% endif %}
+    {% if a.availability_label is defined %}
+      {% if a.available %}<span class="tag ok">{{ a.availability_label|label("animal") }}</span>
+      {% else %}<span class="tag warn">{{ a.availability_label }}</span>{% endif %}
+    {% endif %}
   </div>
 </article>
 {% endmacro %}

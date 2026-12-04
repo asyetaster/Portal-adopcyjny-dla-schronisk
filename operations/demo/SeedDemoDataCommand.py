@@ -24,6 +24,9 @@ from operations.shelter.SubmitShelterRegistrationCommand import (
 )
 from operations.user.CreateUserCommand import CreateUserCommand
 
+from operations.adoption.AddAnimalToFavoritesCommand import AddAnimalToFavoritesCommand
+from operations.adoption.UpdateMyAdoptionConditionsCommand import UpdateMyAdoptionConditionsCommand
+
 DEMO_PASSWORD = "demo1234"
 
 USERS = [
@@ -668,6 +671,8 @@ class SeedDemoDataCommand:
         ids = self._seed_users()
         shelters = self._seed_shelters(ids)
         animals = self._seed_animals(ids)
+        self._seed_adoption_profiles(ids)
+        self._seed_favorites(ids)
         return {"users": len(ids), "shelters": shelters, "animals": animals}
 
     def _seed_users(self) -> dict[str, int]:
@@ -780,4 +785,61 @@ class SeedDemoDataCommand:
         elif state == "hidden":
             HideAnimalProfileCommand(self.connection).execute(
                 actor_id=admin_id, animal_id=animal_id, reason="Do wyjaśnienia (dane demo).",
+            )
+
+    def _seed_adoption_profiles(self, ids: dict[str, int]) -> None:
+        """Tworzy przykładowe profile warunków adopcyjnych dla wybranych użytkowników."""
+        # Anna - ma dzieci, kota, doświadczenie podstawowe, gotowa na szczególną opiekę
+        UpdateMyAdoptionConditionsCommand(self.connection).execute(
+            user_id=ids["anna@demo.pl"],
+            has_children="1", has_dogs="0", has_cats="1",
+            experience="Basic", activity_level="Medium",
+            special_care_ready="1", additional_info="Mam duży ogród i czas na spacery.",
+        )
+        # Jan - brak dzieci, pies, brak doświadczenia
+        UpdateMyAdoptionConditionsCommand(self.connection).execute(
+            user_id=ids["jan@demo.pl"],
+            has_children="0", has_dogs="1", has_cats="0",
+            experience="None", activity_level="Low",
+            special_care_ready="0", additional_info="",
+        )
+        # Ewa - dzieci, psa, doświadczenie, wysoka aktywność
+        UpdateMyAdoptionConditionsCommand(self.connection).execute(
+            user_id=ids["ewa@demo.pl"],
+            has_children="1", has_dogs="1", has_cats="0",
+            experience="Experienced", activity_level="High",
+            special_care_ready="1", additional_info="Pracowałam w schronisku 3 lata.",
+        )
+        # Karol - koty, bez psów, średnia aktywność
+        UpdateMyAdoptionConditionsCommand(self.connection).execute(
+            user_id=ids["karol@demo.pl"],
+            has_children="0", has_dogs="0", has_cats="1",
+            experience="Basic", activity_level="Medium",
+            special_care_ready="0", additional_info="",
+        )
+
+    def _seed_favorites(self, ids: dict[str, int]) -> None:
+        """Dodaje kilka zwierząt do ulubionych dla użytkowników demo."""
+        # Pobierz ID kilku opublikowanych zwierząt
+        rows = self.connection.execute(
+            text("SELECT id, name FROM animals WHERE status = 'Available' LIMIT 5")
+        ).mappings().all()
+        if not rows:
+            return
+        animal_ids = [r["id"] for r in rows]
+
+        # Anna lubi 2 pierwsze zwierzęta
+        for aid in animal_ids[:2]:
+            AddAnimalToFavoritesCommand(self.connection).execute(
+                user_id=ids["anna@demo.pl"], animal_id=aid
+            )
+        # Jan lubi 3 i 4
+        for aid in animal_ids[2:4]:
+            AddAnimalToFavoritesCommand(self.connection).execute(
+                user_id=ids["jan@demo.pl"], animal_id=aid
+            )
+        # Ewa lubi wszystkie
+        for aid in animal_ids:
+            AddAnimalToFavoritesCommand(self.connection).execute(
+                user_id=ids["ewa@demo.pl"], animal_id=aid
             )

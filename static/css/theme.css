@@ -87,3 +87,36 @@ dl.facts dt{color:var(--muted);font-weight:600}dl.facts dd{margin:0}
 /* panel i administracja: formularze filtrów mają mieć pełną szerokość (nie 640px jak formularze na stronie publicznej) */
 main.flex-grow-1 form{max-width:none}
 main.flex-grow-1 form.row .form-control,main.flex-grow-1 form.row .form-select{min-width:0}
+
+/* ===== tristate (Tak/Nie/Bez odpowiedzi) w formularzu profilu ===== */
+.tristate .tristate-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.tristate .tristate-label{flex:0 0 220px;font-weight:700;font-size:14px;color:var(--brand);text-transform:uppercase;letter-spacing:.05em;margin:0}
+.tristate .tristate-options{display:flex;flex-wrap:wrap;gap:16px;flex:1}
+.tristate .radio-inline{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:400;color:var(--ink);font-size:15px;text-transform:none;letter-spacing:0}
+.tristate .radio-inline input[type=radio]{accent-color:var(--brand);width:18px;height:18px}
+@media(max-width:600px){
+  .tristate .tristate-label{flex:0 0 100%;margin-bottom:4px}
+  .tristate .tristate-options{flex:1 1 100%}
+}
+
+/* ===== favorite button on animal card ===== */
+.animal-card .photo{position:relative;display:block}
+.animal-card .favorite-btn{
+  position:absolute;top:10px;right:10px;z-index:10;
+  margin:0;padding:0;background:rgba(255,255,255,.95);border:none;border-radius:50%;
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);transition:transform .15s,background .15s;
+  font-size:18px;line-height:1;color:var(--brand)
+}
+.animal-card .favorite-btn:hover{transform:scale(1.1);background:#fff;color:var(--pink)}
+
+/* ===== favorite button on animal details (gallery) ===== */
+.gallery .main{position:relative}
+.gallery .favorite-btn{
+  position:absolute;top:10px;right:10px;z-index:10;
+  background:rgba(255,255,255,.95);border:none;border-radius:50%;
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);transition:transform .15s,background .15s;
+  font-size:18px;line-height:1;color:var(--brand)
+}
+.gallery .favorite-btn:hover{transform:scale(1.1);background:#fff;color:var(--pink)}
