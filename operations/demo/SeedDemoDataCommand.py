@@ -10,7 +10,7 @@ from operations.animal.UpdateAnimalCareRequirementsCommand import (
 )
 from operations.animal.UpdateAnimalProfileCommand import UpdateAnimalProfileCommand
 from operations.animal.WithdrawAnimalProfileCommand import WithdrawAnimalProfileCommand
-from operations.demo.animals import ANIMALS, PHOTOS
+from operations.demo.animals import ANIMALS, photo_for
 
 from operations.shelter.ApproveShelterRegistrationCommand import (
     ApproveShelterRegistrationCommand,
@@ -753,7 +753,7 @@ class SeedDemoDataCommand:
             if state != "draft":
                 AddAnimalPhotoCommand(self.connection).execute(
                     actor_id=actor_id, shelter_id=shelter_id, animal_id=animal_id,
-                    file_path=PHOTOS[data["species"]], alt_text=f"Zdjęcie poglądowe: {data['name']}",
+                    file_path=photo_for(data["species"], created), alt_text=f"Zdjęcie poglądowe: {data['name']}",
                 )
                 PublishAnimalProfileCommand(self.connection).execute(
                     actor_id=actor_id, shelter_id=shelter_id, animal_id=animal_id
