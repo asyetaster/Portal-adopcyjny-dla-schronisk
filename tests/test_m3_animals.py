@@ -787,7 +787,7 @@ def test_panel_actions_on_other_shelters_card_are_denied(app, client, world):  #
 
 def test_home_shows_search_and_latest_cards(app, client, world):
     html = client.get("/").get_data(as_text=True)
-    assert "Znajdź przyjaciela" in html and "Najnowsze ogłoszenia" in html
+    assert "Nowy przyjaciel na całe życie" in html and "Najnowsze ogłoszenia" in html
     assert "nikt nie opublikował" in html
 
     _published(app, world, "Bohater")

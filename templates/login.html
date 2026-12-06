@@ -1,75 +1,28 @@
-<!doctype html>
-<html lang="pl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Logowanie</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Open+Sans:wght@400;600;700;800&display=swap">
-  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
-  <style>
-    body { background: #f8f9fa; }
-  </style>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
-</head>
-<body>
-<div class="container">
-  <div class="row justify-content-center align-items-center min-vh-100 py-4">
-    <div class="col-12 col-sm-8 col-md-6 col-lg-4">
-      <div class="card shadow-sm">
-        <div class="card-body p-4">
-          <h1 class="h4 mb-1 text-center">
-            <i class="bi bi-box-seam me-2"></i> Portal adopcyjny
-          </h1>
-          <p class="text-secondary text-center mb-4">Logowanie</p>
+{% extends "base.html" %}
+{% block title %}Logowanie{% endblock %}
 
-          {% for flashed in get_flashed_messages() %}
-            <div class="alert alert-info py-2" role="alert">{{ flashed }}</div>
-          {% endfor %}
+{% block content %}
+<div class="auth">
+  <h1>Logowanie</h1>
+  <p class="sub">Portal adopcyjny dla schronisk</p>
 
-          <form method="post" action="{{ url_for('login_submit') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <form method="post" action="{{ url_for('login_submit') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
 
-            <div class="mb-3">
-              <label for="email" class="form-label">E-mail</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                class="form-control"
-                autocomplete="username"
-                required
-                autofocus
-              >
-            </div>
-
-            <div class="mb-4">
-              <label for="password" class="form-label">Hasło</label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                class="form-control"
-                autocomplete="current-password"
-                required
-              >
-            </div>
-
-            <div class="d-grid">
-              <button type="submit" class="btn btn-primary">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Zaloguj
-              </button>
-            </div>
-          </form>
-
-          <p class="text-center mt-3 mb-0 small">
-            Nie masz konta? <a href="{{ url_for('register_form') }}">Załóż konto</a>
-          </p>
-        </div>
-      </div>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input type="email" id="email" name="email" autocomplete="username" required autofocus>
     </div>
-  </div>
+
+    <div class="field">
+      <label for="password">Hasło</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+
+    <button type="submit">Zaloguj</button>
+  </form>
+
+  <p class="switch">Nie masz konta? <a href="{{ url_for('register_form') }}">Załóż konto</a></p>
 </div>
-</body>
-</html>
+{% endblock %}

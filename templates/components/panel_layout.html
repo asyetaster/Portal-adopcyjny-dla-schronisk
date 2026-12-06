@@ -1,0 +1,61 @@
+{# Wspólne elementy panelu administracyjnego i panelu placówki.
+
+   Użycie (w admin/base.html, panel/base.html):
+     {% import "components/panel_layout.html" as layout with context %}
+     {{ layout.head() }}            – czcionki i arkusze w <head>
+     {{ layout.topbar() }}          – pasek z logo i przyciskiem menu (tylko < 992 px)
+     {{ layout.logo() }}            – logo jak na stronie publicznej
+     {{ layout.sidebar_footer() }}  – zalogowany użytkownik + wylogowanie
+   Sidebar: <aside class="admin-sidebar offcanvas-lg offcanvas-start" id="panel-sidebar">. #}
+
+{% macro head() -%}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Jost:wght@400;500;600&display=swap">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='admin/admin.css') }}" rel="stylesheet">
+{%- endmacro %}
+
+{% macro logo() -%}
+<a class="logo" href="{{ url_for('home') }}">
+  <span class="logo-mark">
+    <svg width="20" height="20" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <ellipse cx="50" cy="68" rx="24" ry="20"/>
+      <ellipse cx="22" cy="40" rx="10" ry="13" transform="rotate(-20 22 40)"/>
+      <ellipse cx="40" cy="24" rx="10" ry="14"/>
+      <ellipse cx="62" cy="24" rx="10" ry="14"/>
+      <ellipse cx="80" cy="40" rx="10" ry="13" transform="rotate(20 80 40)"/>
+    </svg>
+  </span>
+  Łapa <span class="accent">w</span> łapę
+</a>
+{%- endmacro %}
+
+{% macro topbar() -%}
+<header class="panel-topbar d-lg-none">
+  {{ logo() }}
+  <button class="menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#panel-sidebar" aria-controls="panel-sidebar">
+    <i class="bi bi-list"></i> Menu
+  </button>
+</header>
+{%- endmacro %}
+
+{% macro sidebar_header() -%}
+<div class="offcanvas-header d-lg-none">
+  <button type="button" class="btn-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#panel-sidebar" aria-label="Zamknij menu"></button>
+</div>
+{%- endmacro %}
+
+{% macro sidebar_footer() -%}
+<div class="sidebar-footer">
+  {% if g.user %}
+  <p class="who">Zalogowany: <strong>{{ g.user['first_name'] }}</strong></p>
+  {% endif %}
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-outline-light w-100">
+      <i class="bi bi-box-arrow-right me-1"></i> Wyloguj
+    </button>
+  </form>
+</div>
+{%- endmacro %}

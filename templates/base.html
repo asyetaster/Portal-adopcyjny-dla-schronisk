@@ -4,79 +4,145 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Portal adopcyjny{% endblock %}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Open+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
 </head>
 <body>
-<header class="site-header"><div class="in">
-  <a class="logo" href="{{ url_for('home') }}">Łapa <span>w</span> łapę</a>
-  <nav class="site-nav">
-    <a href="{{ url_for('home') }}">Strona główna</a>
-    <a href="{{ url_for('animal_list') }}">Zwierzęta</a>
-    <a href="{{ url_for('shelter_list') }}">Schroniska</a>
-    {% if g.user %}
-      <a href="{{ url_for('account_profile') }}">Mój profil</a>
-      <a href="{{ url_for('favorites_list') }}">Ulubione</a>
-      <a href="{{ url_for('my_shelters') }}">Moje placówki</a>
-      {% if g.user['is_admin'] %}
-        <a href="{{ url_for('user_list') }}">Administracja</a>
+
+{# Ikona łapy wielokrotnego użytku: <svg><use href="#paw"/></svg> #}
+<svg class="sprite" aria-hidden="true">
+  <symbol id="paw" viewBox="0 0 100 100">
+    <ellipse cx="50" cy="68" rx="24" ry="20"/>
+    <ellipse cx="22" cy="40" rx="10" ry="13" transform="rotate(-20 22 40)"/>
+    <ellipse cx="40" cy="24" rx="10" ry="14"/>
+    <ellipse cx="62" cy="24" rx="10" ry="14"/>
+    <ellipse cx="80" cy="40" rx="10" ry="13" transform="rotate(20 80 40)"/>
+  </symbol>
+</svg>
+
+{% macro logo() -%}
+<a class="logo" href="{{ url_for('home') }}">
+  <span class="logo-mark"><svg width="22" height="22" fill="currentColor"><use href="#paw"/></svg></span>
+  Łapa <span class="accent">w</span> łapę
+</a>
+{%- endmacro %}
+{# Pozycja menu podkreślona także na podstronach swojej sekcji (np. karta zwierzęcia → „Zwierzęta”). #}
+{% set nav_sections = {
+  'animal_details': 'animal_list',
+  'shelter_details': 'shelter_list',
+  'adoption_profile_edit': 'account_profile',
+  'account_email_confirm': 'account_profile',
+  'shelter_new': 'my_shelters',
+  'shelter_resubmit_form': 'my_shelters',
+} %}
+{% set current_section = nav_sections.get(request.endpoint, request.endpoint) %}
+{% macro nav_link(endpoint, text) -%}
+<a href="{{ url_for(endpoint) }}"{% if current_section == endpoint %} aria-current="{{ 'page' if request.endpoint == endpoint else 'true' }}"{% endif %}>{{ text }}</a>
+{%- endmacro %}
+
+{# Strona główna nakłada nagłówek na hero: {% block topbar_class %}overlay{% endblock %} #}
+<header class="topbar {% block topbar_class %}{% endblock %}">
+  <div class="wrap">
+    {{ logo() }}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav class="nav" id="main-nav">
+      {{ nav_link('home', 'Strona główna') }}
+      {{ nav_link('animal_list', 'Zwierzęta') }}
+      {{ nav_link('shelter_list', 'Schroniska') }}
+      {% if g.user %}
+        {{ nav_link('account_profile', 'Mój profil') }}
+        {{ nav_link('favorites_list', 'Ulubione') }}
+        {{ nav_link('my_shelters', 'Moje placówki') }}
+        {% if g.user['is_admin'] %}<a href="{{ url_for('user_list') }}">Administracja</a>{% endif %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link">Wyloguj</button>
+        </form>
+      {% else %}
+        {{ nav_link('login', 'Zaloguj') }}
+        <a class="btn" href="{{ url_for('register_form') }}">Załóż konto</a>
       {% endif %}
-      <form method="post" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Wyloguj</button>
-      </form>
-    {% else %}
-      <a href="{{ url_for('login') }}">Zaloguj</a>
-      <a class="btn" href="{{ url_for('register_form') }}">Załóż konto</a>
-    {% endif %}
-  </nav>
-</div></header>
-<main class="site-main">
-  <input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token() }}">
-  {% for flashed in get_flashed_messages() %}
-    <p class="message">{{ flashed }}</p>
-  {% endfor %}
-  {% block content %}{% endblock %}
+    </nav>
+  </div>
+</header>
+
+<input type="hidden" name="csrf_token" id="csrf-token" value="{{ csrf_token() }}">
+
+{% block main %}
+<main class="page">
+  <div class="wrap">
+    {% for flashed in get_flashed_messages() %}<p class="flash">{{ flashed }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
 </main>
-<footer class="site-footer"><div class="in">
-  <a class="logo" href="{{ url_for('home') }}">Łapa <span>w</span> łapę</a>
-  <p>Portal wspiera adopcję, ale nie podejmuje decyzji o adopcji.</p>
-</div></footer>
+{% endblock %}
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      {{ logo() }}
+      <p>Portal wspiera adopcję, ale nie podejmuje decyzji o adopcji.</p>
+    </div>
+    <div>
+      <h4>Szybkie linki</h4>
+      <ul>
+        <li><a href="{{ url_for('animal_list') }}">Zwierzęta</a></li>
+        <li><a href="{{ url_for('shelter_list') }}">Schroniska</a></li>
+        {% if g.user %}<li><a href="{{ url_for('account_profile') }}">Mój profil</a></li>{% endif %}
+      </ul>
+    </div>
+    <div>
+      <h4>Konto</h4>
+      <ul>
+        {% if g.user %}
+          <li><a href="{{ url_for('favorites_list') }}">Ulubione</a></li>
+          <li><a href="{{ url_for('my_shelters') }}">Moje placówki</a></li>
+        {% else %}
+          <li><a href="{{ url_for('login') }}">Zaloguj się</a></li>
+          <li><a href="{{ url_for('register_form') }}">Załóż konto</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© Łapa w łapę</span>
+    <span>Portal adopcyjny dla schronisk</span>
+  </div>
+</footer>
 
 <script>
-document.addEventListener('click', function(e) {
+document.querySelector('.nav-toggle').addEventListener('click', function () {
+  const nav = document.getElementById('main-nav');
+  const open = nav.classList.toggle('open');
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+
+// Ulubione: przełączanie gwiazdki bez przeładowania strony
+document.addEventListener('click', function (e) {
   const btn = e.target.closest('.favorite-btn');
   if (!btn) return;
-  
   e.preventDefault();
   e.stopPropagation();
-  
   const animalId = btn.dataset.animalId;
   const isFav = btn.dataset.isFavorite === '1';
-  const url = isFav 
-    ? '/animals/' + animalId + '/unfavorite'
-    : '/animals/' + animalId + '/favorite';
-  
+  const url = '/animals/' + animalId + (isFav ? '/unfavorite' : '/favorite');
   fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'X-Requested-With': 'XMLHttpRequest'
-    },
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
     body: 'csrf_token=' + encodeURIComponent(document.getElementById('csrf-token').value || '')
-  })
-  .then(r => {
+  }).then(function (r) {
     if (r.ok || r.status === 303) {
       btn.dataset.isFavorite = isFav ? '0' : '1';
       btn.textContent = isFav ? '☆' : '★';
       btn.title = isFav ? 'Dodaj do ulubionych' : 'Usuń z ulubionych';
       btn.setAttribute('aria-pressed', isFav ? 'false' : 'true');
     } else if (r.status === 401) {
-      window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
     }
-  })
-  .catch(() => {});
+  }).catch(function () {});
 });
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -5,10 +5,11 @@
      <div class="animal-grid">{% for a in animals %}{{ animal_card(a) }}{% endfor %}</div>
 
    `a` to element z SearchAnimalsQuery (photo_path, photo_alt, name, species, age_*,
-   size, status, needs_confirmation, shelter_name, city).
+   breed, size, status, needs_confirmation, shelter_name, city).
    `show_shelter=False` ukrywa placówkę, np. na jej własnym profilu.
    `is_favorite` – czy jest w ulubionych (dla przycisku).
-   `available` / `availability_label` – dla ulubionych (ukryte = niedostępne). #}
+   `available` / `availability_label` – dla ulubionych (ukryte = niedostępne).
+   Ikona łapy (#paw) pochodzi z base.html. #}
 {% macro animal_card(a, show_shelter=True, is_favorite=False) %}
 <article class="animal-card">
   <a class="photo" href="{{ url_for('animal_details', animal_id=a.id) }}" tabindex="-1" aria-hidden="true">
@@ -17,27 +18,43 @@
     {% else %}
       <span class="no-photo">🐾</span>
     {% endif %}
+    <span class="species">{{ a.species|label("species") }}</span>
     <button type="button" class="favorite-btn"
             data-animal-id="{{ a.id }}"
             data-is-favorite="{{ '1' if is_favorite else '0' }}"
             title="{{ 'Usuń z ulubionych' if is_favorite else 'Dodaj do ulubionych' }}"
-            aria-pressed="{{ 'true' if is_favorite else 'false' }}">
-      {{ '★' if is_favorite else '☆' }}
-    </button>
+            aria-pressed="{{ 'true' if is_favorite else 'false' }}">{{ '★' if is_favorite else '☆' }}</button>
   </a>
-  <div class="body">
-    <h3><a href="{{ url_for('animal_details', animal_id=a.id) }}">{{ a.name }}</a></h3>
-    <p class="meta">
-      {{ a.species|label("species") }} · {{ a.age_min_months|age(a.age_max_months) }}
-      {%- if a.size %} · {{ a.size|label("size") }}{% endif %}
-    </p>
-    {% if show_shelter %}<p class="meta">{{ a.shelter_name }}, {{ a.city }}</p>{% endif %}
-    {% if a.status == 'AdoptionInProgress' %}<span class="tag info">{{ a.status|label("animal") }}</span>{% endif %}
-    {% if a.needs_confirmation %}<span class="tag warn">Dostępność wymaga potwierdzenia</span>{% endif %}
-    {% if a.availability_label is defined %}
-      {% if a.available %}<span class="tag ok">{{ a.availability_label|label("animal") }}</span>
-      {% else %}<span class="tag warn">{{ a.availability_label }}</span>{% endif %}
+  <h3><a href="{{ url_for('animal_details', animal_id=a.id) }}">{{ a.name }}</a></h3>
+  {% set show_availability = a.availability_label is defined %}
+  {% if a.status == 'AdoptionInProgress' or a.needs_confirmation or show_availability %}
+    <div class="tags">
+      {% if a.status == 'AdoptionInProgress' %}<span class="tag info">{{ a.status|label("animal") }}</span>{% endif %}
+      {% if a.needs_confirmation %}<span class="tag warn">Dostępność wymaga potwierdzenia</span>{% endif %}
+      {% if show_availability %}
+        {% if a.available %}<span class="tag ok">{{ a.availability_label|label("animal") }}</span>
+        {% else %}<span class="tag warn">{{ a.availability_label }}</span>{% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+  <ul class="facts">
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <div><b>Wiek</b><span>{{ a.age_min_months|age(a.age_max_months) }}</span></div>
+    </li>
+    {% if a.breed or a.size %}
+    <li>
+      <svg viewBox="0 0 24 24" fill="currentColor"><use href="#paw"/></svg>
+      <div><b>Rasa i rozmiar</b><span>{{ a.breed or "—" }}{% if a.size %} · {{ a.size|label("size") }}{% endif %}</span></div>
+    </li>
     {% endif %}
-  </div>
+    {% if show_shelter %}
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-5h4v5"/></svg>
+      <div><b>Schronisko</b><span>{{ a.shelter_name }}, {{ a.city }}</span></div>
+    </li>
+    {% endif %}
+  </ul>
+  <a class="view-link" href="{{ url_for('animal_details', animal_id=a.id) }}">Zobacz kartę</a>
 </article>
 {% endmacro %}
