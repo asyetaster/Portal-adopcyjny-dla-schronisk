@@ -1,31 +1,35 @@
+{% import "components/panel_layout.html" as layout with context %}
 <!doctype html>
 <html lang="pl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Brak uprawnień</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Open+Sans:wght@400;600;700;800&display=swap">
-  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {{ layout.head() }}
 </head>
-<body class="bg-light">
+<body class="standalone">
 <div class="container">
   <div class="row justify-content-center align-items-center min-vh-100 py-4">
     <div class="col-12 col-sm-8 col-md-6 col-lg-4">
-      <div class="card shadow-sm">
+      <div class="d-flex justify-content-center mb-4">{{ layout.logo() }}</div>
+      <div class="card">
         <div class="card-body p-4 text-center">
-          <i class="bi bi-shield-lock display-1 text-danger mb-3"></i>
+          <i class="bi bi-shield-lock display-4 mb-3 d-block" style="color: var(--coral)"></i>
           <h1 class="h4 mb-2">Brak uprawnień administratora</h1>
           <p class="text-secondary mb-4">
             Nie masz uprawnień do panelu administracyjnego.
           </p>
-          <form method="post" action="{{ url_for('logout') }}" class="d-inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-outline-secondary">
-              <i class="bi bi-box-arrow-right me-1"></i> Wyloguj się
-            </button>
-          </form>
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="{{ url_for('home') }}" class="btn btn-primary">
+              <i class="bi bi-house me-1"></i> Strona główna
+            </a>
+            <form method="post" action="{{ url_for('logout') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-box-arrow-right me-1"></i> Wyloguj się
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </div>

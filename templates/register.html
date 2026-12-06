@@ -34,8 +34,15 @@
     <div class="field">
       <label for="email">E-mail</label>
       {% if invitation %}
-      <input type="email" id="email" name="email" maxlength="254" value="{{ invitation.email }}" readonly required>
-      <span class="hint">Adres, na który przyszło zaproszenie.</span>
+      {# Adres z zaproszenia jest zablokowany; serwer i tak odrzuci inny (RegisterUserCommand). #}
+      <div class="locked-field">
+        <input type="email" id="email" name="email" maxlength="254" value="{{ invitation.email }}"
+               readonly aria-readonly="true" aria-describedby="email-locked" required>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+      </div>
+      <span class="hint" id="email-locked">Adres z zaproszenia – nie można go zmienić. Konto zostanie założone na ten adres.</span>
       {% else %}
       <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required>
       {% endif %}

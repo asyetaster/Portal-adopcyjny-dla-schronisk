@@ -1,5 +1,7 @@
 """Testy M2: zgłoszenie i zatwierdzanie placówek, katalog, panel, personel, blokada."""
 
+import re
+
 import pytest
 from sqlalchemy import text
 
@@ -361,6 +363,9 @@ def test_register_with_invitation_assigns_to_shelter(app, client, world):
     form = client.get(f"/register?invite={token}").get_data(as_text=True)
     assert "Schronisko A" in form
     assert 'value="nowy@example.com"' in form
+    # E-mail z zaproszenia jest zablokowany w formularzu.
+    email_input = re.search(r'<input type="email" id="email"[^>]*>', form).group(0)
+    assert "readonly" in email_input
 
     resp = client.post("/register", data={
         "first_name": "Nowa", "last_name": "Osoba", "email": "nowy@example.com",

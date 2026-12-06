@@ -1,7 +1,7 @@
 /* =========================================================================
    Łapa w łapę — motyw części publicznej (styl "Litl Pal": granat + koral)
    Ładowany przez templates/base.html. Panel administracyjny i panel placówki
-   używają osobno static/admin/admin.css + static/css/theme.css.
+   używają osobno static/admin/admin.css (ta sama paleta i czcionki).
    ========================================================================= */
 
 :root {
@@ -220,6 +220,11 @@ h1, h2, h3, h4 { font-family: var(--head); margin: 0; letter-spacing: -.02em; li
 }
 .page textarea { resize: vertical; }
 .page input[readonly] { color: var(--muted); }
+/* pole zablokowane (np. e-mail z zaproszenia do personelu): szare tło, kłódka, bez edycji */
+.locked-field { position: relative; }
+.locked-field input { padding-right: 44px !important; background: #ececf1 !important; color: var(--muted) !important; cursor: not-allowed; }
+.locked-field input:focus { outline: 2px dashed #b8b9c4; background: #ececf1 !important; }
+.locked-field svg { position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .page input:focus, .page select:focus, .page textarea:focus { outline: 2px solid var(--coral); outline-offset: 1px; background: #fff; }
 .page input::placeholder, .page textarea::placeholder { color: var(--muted); opacity: 1; }
 .page input[type=checkbox], .page input[type=radio] { accent-color: var(--coral); width: 16px; height: 16px; margin: 0; }
