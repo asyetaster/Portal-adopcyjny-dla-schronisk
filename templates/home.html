@@ -2,35 +2,215 @@
 {% from "components/animal_card.html" import animal_card %}
 
 {% block title %}Portal adopcyjny{% endblock %}
+{% block topbar_class %}overlay{% endblock %}
 
-{% block content %}
-<section class="hero">
-  <h1>Znajdź przyjaciela na całe życie</h1>
-  <p>Portal adopcyjny dla schronisk. Przeglądaj zwierzęta czekające na dom i zgłoś swoją placówkę.</p>
-  <form class="filters" method="get" action="{{ url_for('animal_list') }}" role="search">
-    <div class="field"><label for="home-text" style="color:#fff">Imię lub rasa</label>
-      <input type="search" id="home-text" name="text"></div>
-    <div class="field"><label for="home-species" style="color:#fff">Gatunek</label>
-      <select id="home-species" name="species">
-        <option value="">Psy i koty</option>
-        {% for value, name in species_labels.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
-      </select></div>
-    <button type="submit" class="btn">Szukaj</button>
-  </form>
-  {% if not g.user %}
-    <a class="btn ghost" href="{{ url_for('login') }}">Zaloguj się</a>
-    <a class="btn ghost" href="{{ url_for('register_form') }}">Załóż konto</a>
-  {% else %}
-    <p>Witaj, {{ g.user['first_name'] }}!</p>
-  {% endif %}
-</section>
+{% block main %}
+<main class="home">
 
-<h2>Najnowsze ogłoszenia</h2>
-{% if animals %}
-  <div class="animal-grid">{% for a in animals %}{{ animal_card(a) }}{% endfor %}</div>
-  <p><a class="btn" href="{{ url_for('animal_list') }}">Zobacz wszystkie zwierzęta</a>
-     <a href="{{ url_for('shelter_list') }}">Przeglądaj schroniska</a></p>
-{% else %}
-  <p>Na razie nikt nie opublikował kart zwierząt. <a href="{{ url_for('shelter_list') }}">Zobacz schroniska</a>.</p>
-{% endif %}
+  {# ---------- HERO ---------- #}
+  <section class="hero">
+    <div class="paws" aria-hidden="true">
+      <svg fill="currentColor"><use href="#paw"/></svg>
+      <svg fill="currentColor"><use href="#paw"/></svg>
+      <svg fill="currentColor"><use href="#paw"/></svg>
+      <svg fill="currentColor"><use href="#paw"/></svg>
+    </div>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Hau!?</h1>
+        <p class="lead">Nowy przyjaciel na całe życie?</p>
+        <p class="sub">Portal adopcyjny dla schronisk. Przeglądaj zwierzęta czekające na dom i zgłoś swoją placówkę.</p>
+        <div class="hero-actions">
+          {% if not g.user %}
+            <a class="btn" href="{{ url_for('login') }}">Zaloguj się</a>
+            <span class="or">lub</span>
+            <a class="btn outline" href="{{ url_for('register_form') }}">Załóż konto</a>
+          {% else %}
+            <span class="hello">Witaj, {{ g.user['first_name'] }}!</span>
+            <a class="btn" href="{{ url_for('animal_list') }}">Wybierz przyjaciela</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="hero-photo">
+        <img src="{{ url_for('static', filename='img/hero.jpg') }}" alt="">
+      </div>
+    </div>
+  </section>
+
+  {# ---------- WYSZUKIWARKA ---------- #}
+  <div class="search-strip">
+    <div class="wrap">
+      <div class="search-box">
+        <p><strong>Szukasz konkretnego zwierzaka?</strong><br>
+           Wpisz imię lub rasę i wybierz gatunek – pokażemy karty ze wszystkich zatwierdzonych schronisk.</p>
+        <form class="search-form" method="get" action="{{ url_for('animal_list') }}" role="search">
+          <div class="field">
+            <label for="home-text">Imię lub rasa</label>
+            <input type="search" id="home-text" name="text" placeholder="np. Burek, labrador">
+          </div>
+          <div class="field">
+            <label for="home-species">Gatunek</label>
+            <select id="home-species" name="species">
+              <option value="">Psy i koty</option>
+              {% for value, name in species_labels.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn navy">Szukaj</button>
+        </form>
+      </div>
+      {% for flashed in get_flashed_messages() %}<p class="flash">{{ flashed }}</p>{% endfor %}
+    </div>
+  </div>
+
+  {# ---------- O NAS / KATEGORIE ---------- #}
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Kim jesteśmy?</span>
+        <h2>Łapa w łapę</h2>
+        <p>Łączymy schroniska z ludźmi, którzy chcą dać zwierzakom <strong>nowy, kochający dom</strong>.
+           Portal wspiera adopcję, ale decyzję zawsze podejmuje schronisko.</p>
+      </div>
+      <div class="cats">
+        <a class="cat" href="{{ url_for('animal_list', species='Dog') }}">
+          <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 22c-6 2-8 10-6 16l6-2"/><path d="M48 22c6 2 8 10 6 16l-6-2"/>
+            <path d="M16 22c2-8 10-12 16-12s14 4 16 12v14c0 10-7 18-16 18S16 46 16 36z"/>
+            <circle cx="26" cy="32" r="1.6" fill="currentColor"/><circle cx="38" cy="32" r="1.6" fill="currentColor"/>
+            <path class="fill" stroke="none" d="M28 40h8l-4 5z"/>
+          </svg>
+          <h3>Psy i szczeniaki</h3>
+          <p>Przeglądaj psy czekające na adopcję w schroniskach z całej Polski i znajdź idealnego towarzysza.</p>
+          <span class="more">Zobacz psy →</span>
+        </a>
+        <a class="cat" href="{{ url_for('animal_list', species='Cat') }}">
+          <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14l6 12M50 14l-6 12"/>
+            <path d="M14 14c0 0 0 14 0 20 0 11 8 20 18 20s18-9 18-20V14l-10 8h-16z"/>
+            <circle cx="25" cy="34" r="1.6" fill="currentColor"/><circle cx="39" cy="34" r="1.6" fill="currentColor"/>
+            <path class="fill" stroke="none" d="M29 40h6l-3 4z"/><path d="M10 40h10M44 40h10"/>
+          </svg>
+          <h3>Koty i kocięta</h3>
+          <p>Mruczki szukające ciepłego kąta – sprawdź ich charakter, wiek i potrzeby na kartach zwierząt.</p>
+          <span class="more">Zobacz koty →</span>
+        </a>
+        <a class="cat" href="{{ url_for('shelter_list') }}">
+          <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 30L32 10l24 20"/><path d="M14 26v28h36V26"/>
+            <path d="M26 54V40h12v14"/>
+            <g transform="translate(23 21) scale(.18)"><use href="#paw" class="fill"/></g>
+          </svg>
+          <h3>Schroniska</h3>
+          <p>Poznaj placówki, które publikują ogłoszenia, i sprawdź, jak możesz im pomóc.</p>
+          <span class="more">Przeglądaj schroniska →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- NAJNOWSZE OGŁOSZENIA ---------- #}
+  <section class="soft">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Zwierzęta do adopcji</span>
+        <h2>Najnowsze ogłoszenia</h2>
+        <p>Karty zwierząt są aktualizowane na bieżąco. Zaglądaj często, żeby poznać swojego przyszłego przyjaciela.</p>
+      </div>
+
+      {% if animals %}
+        <div class="animal-grid carousel" id="latest-animals">{% for a in animals %}{{ animal_card(a, is_favorite=a.is_favorite) }}{% endfor %}</div>
+        {% if animals|length > 1 %}
+        <div class="carousel-dots" role="group" aria-label="Przewijanie ogłoszeń">
+          {% for a in animals %}<button type="button" aria-label="Pokaż: {{ a.name }}"{% if loop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="center">
+          <a class="btn" href="{{ url_for('animal_list') }}">Zobacz wszystkie zwierzęta</a>
+          <a class="plain" href="{{ url_for('shelter_list') }}">Przeglądaj schroniska</a>
+        </div>
+      {% else %}
+        <p class="empty">Na razie nikt nie opublikował kart zwierząt. <a href="{{ url_for('shelter_list') }}">Zobacz schroniska</a>.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ---------- CTA ---------- #}
+  <section class="cta">
+    <div class="cta-grid">
+      <div class="cta-art" aria-hidden="true">
+        <span class="bubble">Adoptuj!</span>
+        <svg viewBox="0 0 200 200" fill="currentColor">
+          <use href="#paw" transform="translate(30 40) scale(1.4)"/>
+          <path class="fill" d="M150 40c-8-14-30-8-26 10 3 12 26 26 26 26s23-14 26-26c4-18-18-24-26-10z"/>
+        </svg>
+      </div>
+      <div class="cta-box">
+        <svg class="paw-deco" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><use href="#paw"/></svg>
+        <h2>Każdy zasługuje na swój kąt na kanapie.</h2>
+        <div class="rule"></div>
+        <p>W schroniskach czeka{% if total_animals %} teraz <strong>{{ total_animals }}</strong>{% endif %} zwierząt gotowych do adopcji.
+           Załóż konto, uzupełnij profil adopcyjny, a podpowiemy, które zwierzaki najlepiej pasują do Twojego stylu życia.</p>
+        <div class="actions">
+          {% if g.user %}
+            <a class="btn white" href="{{ url_for('favorites_list') }}">Moje ulubione</a>
+          {% else %}
+            <a class="btn white" href="{{ url_for('register_form') }}">Załóż konto</a>
+          {% endif %}
+          <a class="btn outline" href="{{ url_for('animal_list') }}">Wszystkie zwierzęta</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- BLOK LICZB ---------- #}
+  <section class="stats-band soft">
+    <div class="wrap grid">
+      <div class="stats-photo"></div>
+      <div class="stats-box">
+        <span class="eyebrow">Razem pomagamy</span>
+        <h2>Za każdą kartą stoi schronisko, które zna zwierzaka i pomoże Ci podjąć dobrą decyzję.</h2>
+        <div class="stats">
+          <div class="stat"><b>{{ total_shelters }}</b><span>Schronisk<br>w portalu</span></div>
+          <div class="stat"><b>{{ total_animals }}</b><span>Zwierząt czeka<br>na dom</span></div>
+          <div class="stat"><b>0 zł</b><span>Za korzystanie<br>z portalu</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Kropki karuzeli najnowszych ogłoszeń (widoczne tylko na tablecie i telefonie).
+(function () {
+  const track = document.getElementById('latest-animals');
+  const dots = document.querySelectorAll('.carousel-dots button');
+  if (!track || !dots.length) return;
+  const cards = track.children;
+
+  function setActive(index) {
+    dots.forEach(function (d, i) { d.setAttribute('aria-current', i === index ? 'true' : 'false'); });
+  }
+  function currentIndex() {
+    // Na końcu przewijania zaznacz ostatnią kartę (na tablecie widać dwie naraz).
+    if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) return cards.length - 1;
+    const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
+    return Math.round(track.scrollLeft / step);
+  }
+
+  let ticking = false;
+  track.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { setActive(currentIndex()); ticking = false; });
+  }, { passive: true });
+
+  dots.forEach(function (dot, i) {
+    dot.addEventListener('click', function () {
+      track.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: 'smooth' });
+    });
+  });
+})();
+</script>
 {% endblock %}
