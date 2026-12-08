@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Status wpłaty{% endblock %}
+
+{% block content %}
+{% set d = donation %}
+<h1>Status wpłaty</h1>
+
+{% if d.status == 'Pending' %}
+  <p class="alert alert-warning" role="status">
+    Czekamy na potwierdzenie od operatora płatności. Strona odświeży się sama.
+    Powrót ze strony operatora nie oznacza jeszcze, że płatność się udała.
+  </p>
+{% elif d.status == 'Succeeded' %}
+  <p class="alert alert-success" role="status">Dziękujemy! Operator potwierdził wpłatę.</p>
+{% elif d.status in ('Failed', 'Cancelled') %}
+  <p class="alert alert-warning" role="status">
+    Płatność nie została zrealizowana ({{ d.status|label("donation")|lower }}). Środki nie zostały pobrane.
+  </p>
+{% else %}
+  <p class="alert" role="status">{{ d.status|label("donation") }}.</p>
+{% endif %}
+
+{% include "account/donations/_summary.html" %}
+
+<p>
+  <a href="{{ url_for('account_donation_list') }}">Moje wpłaty</a>
+  {% if d.status in ('Failed', 'Cancelled') %}
+    · <a href="{{ url_for('donation_start_form', shelter_id=d.shelter_id, animal_id=d.animal_id or 0) }}">Spróbuj ponownie</a>
+  {% endif %}
+</p>
+{% endblock %}
+
+{% block scripts %}
+{% if donation.status == 'Pending' %}
+<script>setTimeout(function () { window.location.reload(); }, 5000);</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "components/pagination.html" import pagination as pagination_nav %}
+{% block title %}Moje wpłaty{% endblock %}
+
+{% block content %}
+<h1>Moje wpłaty</h1>
+
+<form method="get" action="{{ url_for('account_donation_list') }}" class="filters">
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status" onchange="this.form.submit()">
+      <option value="">Wszystkie</option>
+      {% for value in ('Pending', 'Succeeded', 'Failed', 'Cancelled', 'PartiallyRefunded', 'Refunded') %}
+        <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ value|label("donation") }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <noscript><button type="submit" class="btn">Filtruj</button></noscript>
+</form>
+
+{% if donations %}
+<div class="table-scroll">
+<table class="data-table">
+  <thead><tr><th>Data</th><th>Kwota</th><th>Odbiorca</th><th>Cel</th><th>Status</th><th>Zwrot</th></tr></thead>
+  <tbody>
+  {% for d in donations %}
+    <tr>
+      <td><a href="{{ url_for('account_donation_details', donation_id=d.id) }}">{{ d.created_at[:10] }}</a></td>
+      <td>{{ d.amount|pln }}</td>
+      <td>{{ d.recipient_name }}</td>
+      <td>{% if d.animal_id %}{{ d.animal_name }}{% else %}Wsparcie ogólne{% endif %}</td>
+      <td>{{ d.status|label("donation") }}</td>
+      <td>{{ d.refunded_amount|pln if d.refunded_amount else "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pagination_nav(pagination, "account_donation_list", status=status or None) }}
+{% else %}
+  <p class="empty">Nie masz jeszcze żadnych wpłat.</p>
+  <p><a href="{{ url_for('shelter_list') }}">Znajdź schronisko</a>, które chcesz wesprzeć.</p>
+{% endif %}
+{% endblock %}

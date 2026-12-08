@@ -1,0 +1,46 @@
+{% extends "admin/base.html" %}
+{% from "_pagination.html" import pagination as pagination_nav %}
+{% block title %}Wpłaty{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Wpłaty</h1>
+  <a href="{{ url_for('admin_donation_activations') }}" class="btn btn-outline-primary">Aktywacja wpłat</a>
+</div>
+
+<form method="get" action="{{ url_for('admin_donation_list') }}" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select name="status" class="form-select" aria-label="Status">
+      <option value="">Wszystkie statusy</option>
+      {% for value in ('Pending', 'Succeeded', 'Failed', 'Cancelled', 'PartiallyRefunded', 'Refunded') %}
+        <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ value|label("donation") }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Filtruj</button></div>
+</form>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Nr</th><th>Data</th><th>Placówka</th><th>Cel</th><th>Kwota</th><th>Status</th><th>Zwrot</th></tr></thead>
+      <tbody>
+      {% for d in donations %}
+        <tr>
+          <td><a href="{{ url_for('admin_donation_details', donation_id=d.id) }}">#{{ d.id }}</a></td>
+          <td>{{ d.created_at[:16]|replace("T", " ") }}</td>
+          <td>{{ d.shelter_name }}</td>
+          <td>{{ d.animal_name or "Wsparcie ogólne" }}</td>
+          <td>{{ d.amount|pln }}</td>
+          <td>{{ d.status|label("donation") }}</td>
+          <td>{{ d.refunded_amount|pln if d.refunded_amount else "—" }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">Brak wpłat.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination, "admin_donation_list", status=status or None) }}
+</div></div>
+{% endblock %}

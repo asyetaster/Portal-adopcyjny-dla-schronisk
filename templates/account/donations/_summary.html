@@ -1,0 +1,16 @@
+{# Szczegóły jednej wpłaty dla darczyńcy (BR-057). Wymaga zmiennej `d`. #}
+<dl class="facts">
+  <dt>Numer wpłaty</dt><dd>#{{ d.id }}</dd>
+  <dt>Data</dt><dd>{{ d.created_at[:16]|replace("T", " ") }}</dd>
+  <dt>Kwota</dt><dd>{{ d.amount|pln }} (PLN)</dd>
+  <dt>Odbiorca</dt><dd>{{ d.recipient_name }}</dd>
+  <dt>Cel</dt>
+  <dd>
+    {% if d.animal_id %}Zwierzę: {{ d.animal_name }} ({{ d.shelter_name }})
+    {% else %}Wsparcie ogólne: {{ d.shelter_name }}{% endif %}
+  </dd>
+  <dt>Status</dt><dd>{{ d.status|label("donation") }}</dd>
+  {% if d.confirmed_at %}<dt>Potwierdzona</dt><dd>{{ d.confirmed_at[:16]|replace("T", " ") }}</dd>{% endif %}
+  {% if d.refunded_amount %}<dt>Zwrócono</dt><dd>{{ d.refunded_amount|pln }}</dd>{% endif %}
+</dl>
+<p class="hint">Potwierdzenie wpłaty nie jest fakturą ani zaświadczeniem podatkowym.</p>

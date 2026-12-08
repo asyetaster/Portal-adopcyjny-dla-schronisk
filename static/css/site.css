@@ -313,6 +313,27 @@ dl.facts dt { font: 600 12px var(--head); text-transform: uppercase; letter-spac
 .compat-summary .mismatch { color: #b5651d; }
 
 /* ---------- responsywność ---------- */
+/* Wsparcie finansowe (M8) */
+.page .donate-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0 0; }
+.donation-stats { border: 1px solid var(--line); padding: 18px 22px; margin: 24px 0; }
+.donation-stats h3 { margin: 0 0 12px; font-size: 16px; }
+.donation-stats dl { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0 0 8px; }
+.donation-stats dt { font: 600 11px var(--head); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.donation-stats dd { margin: 2px 0 0; font: 700 22px var(--head); color: var(--ink); }
+.donation-summary { border-left: 3px solid var(--coral); padding: 4px 0 4px 18px; margin: 20px 0 28px; }
+.donation-form { max-width: 560px; }
+.donation-form .amounts { border: 0; padding: 0; margin: 0 0 18px; }
+.donation-form .amounts legend { margin-bottom: 10px; }
+.amount-option { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; margin: 0 8px 10px 0; border: 1px solid var(--line); background: var(--bg-soft); cursor: pointer; font-weight: 600; }
+.amount-option:has(input:checked) { border-color: var(--coral); background: #fff4f3; }
+.donation-form .terms { margin: 8px 0 14px; }
+.donation-form .terms summary { cursor: pointer; font-weight: 600; }
+.donation-form .terms-text { white-space: pre-line; padding: 12px 0; color: var(--muted); font-size: 14px; }
+.donation-form .checkbox { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 20px; }
+.inline-form { display: inline; }
+.table-scroll { overflow-x: auto; }
+
 @media (max-width: 960px) {
   .hero-grid, .cta-grid, .stats-band .grid, .search-box, .animal-layout { grid-template-columns: 1fr; }
   .hero-photo { justify-self: center; width: min(320px, 80%); }

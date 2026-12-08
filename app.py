@@ -8,11 +8,16 @@ import os
 import secrets
 import warnings
 
+from dotenv import load_dotenv
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
 from database import create_engine_from_url, get_database_url, pending_migrations
+from payments import get_gateway
 from routes import register_routes
+
+# Ustawienia z pliku .env (wzór: .env.example); zmienne środowiska mają pierwszeństwo.
+load_dotenv()
 
 csrf = CSRFProtect()
 
@@ -31,6 +36,9 @@ def create_app(config: dict | None = None) -> Flask:
             stacklevel=2,
         )
         app.config["SECRET_KEY"] = secrets.token_hex(32)
+
+    # Operator płatności (M8): zły PAYMENT_BACKEND albo brak kluczy PayU zatrzymuje start.
+    get_gateway(app.config)
 
     csrf.init_app(app)
     # Engine tworzony raz na aplikację; połączenia otwiera @page na czas requestu.

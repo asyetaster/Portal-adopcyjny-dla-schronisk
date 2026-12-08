@@ -1,0 +1,94 @@
+{% extends "panel/base.html" %}
+{% from "_pagination.html" import pagination as pagination_nav %}
+{% block title %}Wpłaty{% endblock %}
+
+{% block content %}
+{% set sid = g.shelter['id'] %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Wpłaty</h1>
+  {% if g.shelter['is_manager'] %}
+    <a href="{{ url_for('panel_donation_settings_edit', shelter_id=sid) }}" class="btn btn-outline-primary">
+      <i class="bi bi-gear me-1"></i> Ustawienia wpłat
+    </a>
+  {% endif %}
+</div>
+
+{% if settings is none %}
+  <div class="alert alert-info">Placówka nie skonfigurowała jeszcze wpłat.</div>
+{% elif not settings.enabled %}
+  <div class="alert alert-warning">
+    Przyjmowanie wpłat jest wyłączone{% if settings.disabled_reason %} (powód: {{ settings.disabled_reason }}){% else %}: czeka na włączenie przez administratora{% endif %}.
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-4"><div class="card"><div class="card-body">
+    <div class="text-secondary small">Zebrano (po zwrotach)</div>
+    <div class="h4 mb-0">{{ stats.total|pln }}</div>
+  </div></div></div>
+  <div class="col-sm-4"><div class="card"><div class="card-body">
+    <div class="text-secondary small">Skuteczne wpłaty</div>
+    <div class="h4 mb-0">{{ stats.donations_count }}</div>
+  </div></div></div>
+  <div class="col-sm-4"><div class="card"><div class="card-body">
+    <div class="text-secondary small">Wspierający</div>
+    <div class="h4 mb-0">{{ stats.supporters_count }}</div>
+  </div></div></div>
+</div>
+
+<form method="get" action="{{ url_for('panel_donation_list', shelter_id=sid) }}" class="row g-2 mb-3">
+  <div class="col-md-3">
+    <label class="form-label small" for="status">Status</label>
+    <select id="status" name="status" class="form-select">
+      <option value="">Wszystkie</option>
+      {% for value in ('Pending', 'Succeeded', 'Failed', 'Cancelled', 'PartiallyRefunded', 'Refunded') %}
+        <option value="{{ value }}" {% if value == filters.status %}selected{% endif %}>{{ value|label("donation") }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small" for="animal_id">Zwierzę</label>
+    <select id="animal_id" name="animal_id" class="form-select">
+      <option value="0">Wszystkie wpłaty</option>
+      {% for a in animals %}
+        <option value="{{ a.id }}" {% if a.id == filters.animal_id %}selected{% endif %}>{{ a.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small" for="date_from">Od</label>
+    <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}" class="form-control">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small" for="date_to">Do</label>
+    <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}" class="form-control">
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1"></i> Filtruj</button>
+  </div>
+</form>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Nr</th><th>Data</th><th>Kwota</th><th>Cel</th><th>Status</th><th>Zwrot</th></tr></thead>
+      <tbody>
+      {% for d in donations %}
+        <tr>
+          <td>#{{ d.id }}</td>
+          <td>{{ d.created_at[:16]|replace("T", " ") }}</td>
+          <td>{{ d.amount|pln }}</td>
+          <td>{% if d.animal_id %}<a href="{{ url_for('panel_animal_details', shelter_id=sid, animal_id=d.animal_id) }}">{{ d.animal_name }}</a>{% else %}Wsparcie ogólne{% endif %}</td>
+          <td>{{ d.status|label("donation") }}</td>
+          <td>{{ d.refunded_amount|pln if d.refunded_amount else "—" }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">Brak wpłat.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination, "panel_donation_list", shelter_id=sid, status=filters.status or None,
+       animal_id=filters.animal_id or None, date_from=filters.date_from or None, date_to=filters.date_to or None) }}
+</div></div>
+{% endblock %}

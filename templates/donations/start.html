@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Wesprzyj: {{ options.shelter_name }}{% endblock %}
+
+{% block content %}
+{% set o = options %}
+<p>
+  {% if o.animal_id %}<a href="{{ url_for('animal_details', animal_id=o.animal_id) }}">← {{ o.animal_name }}</a>
+  {% else %}<a href="{{ url_for('shelter_details', shelter_id=o.shelter_id) }}">← {{ o.shelter_name }}</a>{% endif %}
+</p>
+
+<h1>{% if o.animal_id and o.animal_species == 'Dog' %}Nakarm psiaka{% else %}Wesprzyj{% endif %}</h1>
+
+{% if not o.available %}
+  <p class="alert alert-warning">{{ o.reason }}</p>
+{% else %}
+<div class="donation-summary">
+  <dl class="facts">
+    <dt>Odbiorca wpłaty</dt><dd><strong>{{ o.recipient_name }}</strong></dd>
+    <dt>Cel</dt>
+    <dd>
+      {% if o.animal_id %}
+        Wsparcie opieki nad zwierzęciem: {{ o.animal_name }} ({{ o.shelter_name }})
+      {% else %}
+        Wsparcie ogólne placówki: {{ o.shelter_name }}
+      {% endif %}
+    </dd>
+    <dt>Kontakt w sprawie wpłat</dt><dd>{{ o.support_contact }}</dd>
+    {% if o.fees_info %}<dt>Prowizje</dt><dd>{{ o.fees_info }}</dd>{% endif %}
+  </dl>
+  {% if o.animal_id %}
+    <p class="hint">
+      Wpłata wspiera opiekę nad zwierzęciem prowadzoną przez placówkę, a nie zakup konkretnej porcji karmy.
+      Nie daje pierwszeństwa w adopcji ani prawa do kontaktu ze zwierzęciem.
+    </p>
+  {% else %}
+    <p class="hint">Wpłata nie daje pierwszeństwa w adopcji ani prawa do kontaktu ze zwierzęciem.</p>
+  {% endif %}
+</div>
+
+<form method="post" action="{{ url_for('donation_start') }}" class="donation-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="shelter_id" value="{{ o.shelter_id }}">
+  <input type="hidden" name="animal_id" value="{{ o.animal_id }}">
+
+  <fieldset class="amounts">
+    <legend>Kwota</legend>
+    {% for amount in o.suggested_amounts %}
+      <label class="amount-option">
+        <input type="radio" name="amount" value="{{ '%d.%02d'|format(amount // 100, amount % 100) }}"
+               {% if loop.first %}checked{% endif %} required>
+        <span>{{ amount|pln }}</span>
+      </label>
+    {% endfor %}
+    {% if o.allow_custom_amount %}
+      <label class="amount-option custom">
+        <input type="radio" name="amount" value="custom" {% if not o.suggested_amounts %}checked{% endif %} required>
+        <span>Inna kwota</span>
+      </label>
+      <div class="field">
+        <label for="custom_amount">Inna kwota (zł)</label>
+        <input type="text" id="custom_amount" name="custom_amount" inputmode="decimal"
+               placeholder="np. 25,50" autocomplete="off">
+        <span class="hint">
+          Od {{ o.min_amount|pln }}{% if o.max_amount %} do {{ o.max_amount|pln }}{% endif %}.
+        </span>
+      </div>
+    {% endif %}
+  </fieldset>
+
+  <details class="terms">
+    <summary>Zasady wsparcia (wersja {{ o.terms_version }})</summary>
+    <div class="terms-text">{{ o.terms_text }}</div>
+  </details>
+  <label class="checkbox">
+    <input type="checkbox" name="accept_terms" value="1" required>
+    Akceptuję zasady wsparcia.
+  </label>
+
+  <p><button type="submit" class="btn">Przejdź do płatności</button></p>
+  <p class="hint">
+    Płatność obsługuje zewnętrzny operator. Portal nie widzi danych Twojej karty ani konta.
+    Potwierdzenie wpłaty nie jest fakturą ani zaświadczeniem podatkowym.
+  </p>
+</form>
+{% endif %}
+{% endblock %}

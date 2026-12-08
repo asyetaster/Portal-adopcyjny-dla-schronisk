@@ -154,6 +154,24 @@
     </form>
     <div class="form-text mt-2">Pola wieku wypełnij tylko, jeśli chcesz go poprawić.</div>
   </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Wsparcie finansowe</h2>
+    <p class="small text-secondary mb-2">
+      {% if animal.donations_enabled %}Przycisk „{{ 'Nakarm psiaka' if animal.species == 'Dog' else 'Wesprzyj' }}” jest widoczny na karcie (o ile placówka ma włączone wpłaty).
+      {% else %}Kierownik wyłączył wsparcie tego zwierzęcia.{% endif %}
+    </p>
+    {% if g.shelter['is_manager'] %}
+    <form method="post" action="{{ url_for('panel_animal_donation_toggle', shelter_id=sid, animal_id=animal.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="enabled" value="{{ '0' if animal.donations_enabled else '1' }}">
+      <button type="submit" class="btn {{ 'btn-outline-secondary' if animal.donations_enabled else 'btn-outline-success' }}">
+        <i class="bi bi-piggy-bank me-1"></i> {{ 'Wyłącz wsparcie' if animal.donations_enabled else 'Włącz wsparcie' }}
+      </button>
+    </form>
+    {% else %}
+    <p class="small text-secondary mb-0">Wsparcie zwierzęcia może wyłączyć kierownik placówki.</p>
+    {% endif %}
+  </div></div></div>
   <div class="col-md-6"><div class="card border-danger h-100"><div class="card-body">
     <h2 class="h6 mb-3">Wycofaj kartę</h2>
     <form method="post" action="{{ url_for('panel_animal_withdraw', shelter_id=sid, animal_id=animal.id) }}">

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/animal_card.html" import animal_card %}
+{% from "components/donation_stats.html" import donation_stats as donation_stats_box %}
 {% block title %}{{ shelter.name }}{% endblock %}
 
 {% block content %}
@@ -9,14 +10,17 @@
 
 {% if shelter.description %}<p>{{ shelter.description }}</p>{% endif %}
 
-<h2>Kontakt</h2>
-<p>
-  {{ shelter.street_address }}<br>
-  {{ shelter.postal_code }} {{ shelter.city }}<br>
-  E-mail: <a href="mailto:{{ shelter.contact_email }}">{{ shelter.contact_email }}</a>
-  {% if shelter.contact_phone %}<br>Telefon: {{ shelter.contact_phone }}{% endif %}
-  {% if shelter.website %}<br><a href="{{ shelter.website }}" rel="noopener nofollow">{{ shelter.website }}</a>{% endif %}
-</p>
+{% if (donation_options and donation_options.available) or donation_stats is not none %}
+<h2>Wsparcie finansowe</h2>
+{% if donation_options and donation_options.available %}
+  <p>
+    Wpłaty przyjmuje: <strong>{{ donation_options.recipient_name }}</strong>.
+    Wpłata nie daje pierwszeństwa w adopcji.
+  </p>
+  <p><a class="btn" href="{{ url_for('donation_start_form', shelter_id=shelter.id) }}">Wesprzyj schronisko</a></p>
+{% endif %}
+{{ donation_stats_box(donation_stats, "Wsparcie schroniska") }}
+{% endif %}
 
 {% if shelter.adoption_rules %}
 <h2>Zasady adopcji</h2>
@@ -31,5 +35,14 @@
 {% else %}
   <p>Ta placówka nie ma obecnie opublikowanych kart zwierząt.</p>
 {% endif %}
-{# Sekcje: wolontariat (M6), spacery (M7), wsparcie (M8). #}
+{# Sekcje: wolontariat (M6), spacery (M7). #}
+
+<h2>Kontakt</h2>
+<p>
+  {{ shelter.street_address }}<br>
+  {{ shelter.postal_code }} {{ shelter.city }}<br>
+  E-mail: <a href="mailto:{{ shelter.contact_email }}">{{ shelter.contact_email }}</a>
+  {% if shelter.contact_phone %}<br>Telefon: {{ shelter.contact_phone }}{% endif %}
+  {% if shelter.website %}<br><a href="{{ shelter.website }}" rel="noopener nofollow">{{ shelter.website }}</a>{% endif %}
+</p>
 {% endblock %}

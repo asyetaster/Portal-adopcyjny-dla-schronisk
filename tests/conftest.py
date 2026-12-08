@@ -18,6 +18,7 @@ def app(tmp_path):
         "TESTING": True,
         "WTF_CSRF_ENABLED": False,
         "MAIL_DIR": str(tmp_path / "mails"),
+        "PAYMENT_BACKEND": "fake",  # niezależnie od .env programisty
     }
     application = create_app(config)
     init_db(application.extensions["db_engine"])

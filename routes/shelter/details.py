@@ -1,6 +1,10 @@
 from flask import Flask, abort
 
 from operations.animal.SearchAnimalsQuery import SearchAnimalsQuery
+from operations.donation.GetDonationOptionsQuery import GetDonationOptionsQuery
+from operations.donation.GetShelterDonationStatisticsQuery import (
+    GetShelterDonationStatisticsQuery,
+)
 from operations.shelter.GetShelterProfileQuery import GetShelterProfileQuery
 from web import page
 
@@ -14,6 +18,8 @@ def register(app: Flask) -> None:
         shelter_id: int,
         get_profile: GetShelterProfileQuery,
         search_animals: SearchAnimalsQuery,
+        get_donation_options: GetDonationOptionsQuery,
+        get_donation_stats: GetShelterDonationStatisticsQuery,
     ):
         shelter = get_profile.execute(shelter_id)
         if shelter is None:
@@ -24,4 +30,6 @@ def register(app: Flask) -> None:
             "shelter": shelter,
             "animals": animals["items"],
             "animals_total": animals["pagination"]["total"],
+            "donation_options": get_donation_options.execute(shelter_id),
+            "donation_stats": get_donation_stats.execute(shelter_id),
         }

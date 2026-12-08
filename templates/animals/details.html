@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/compatibility.html" import compatibility %}
+{% from "components/donation_stats.html" import donation_stats as donation_stats_box %}
 {% block title %}{{ animal.name }}{% endblock %}
 
 {% block content %}
@@ -31,6 +32,15 @@
       </div>
       {% endif %}
     {% endif %}
+    {# M8: wsparcie (BR-052). Wpłata nie daje pierwszeństwa w adopcji (AC-042). #}
+    {% if donation_available %}
+      <p class="donate-cta">
+        <a class="btn" href="{{ url_for('donation_start_form', shelter_id=animal.shelter_id, animal_id=animal.id) }}">
+          {{ 'Nakarm psiaka' if animal.species == 'Dog' else 'Wesprzyj' }}
+        </a>
+        <span class="hint">Wsparcie opieki nad {{ animal.name }} w {{ animal.shelter_name }}.</span>
+      </p>
+    {% endif %}
   </div>
 
   <div>
@@ -56,6 +66,8 @@
       <dt>Dane potwierdzone</dt><dd>{{ animal.last_confirmed_at[:10] if animal.last_confirmed_at else '—' }}</dd>
     </dl>
 
+    {{ donation_stats_box(donation_stats, "Wsparcie dla: " ~ animal.name) }}
+
     {# M4: Dopasowanie profilu warunków #}
     {% if g.user %}
       <h3>Twoje dopasowanie</h3>
@@ -68,7 +80,7 @@
         </p>
       {% endif %}
     {% endif %}
-    {# M4: przycisk ulubionych i dopasowanie. M5: „Zgłoś zainteresowanie”. M7: terminy spacerów. M8: „Nakarm psiaka”. #}
+    {# M4: przycisk ulubionych i dopasowanie. M5: „Zgłoś zainteresowanie”. M7: terminy spacerów. #}
   </div>
 </div>
 

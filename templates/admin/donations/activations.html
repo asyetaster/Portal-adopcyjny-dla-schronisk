@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{% from "_pagination.html" import pagination as pagination_nav %}
+{% block title %}Aktywacja wpłat{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 mb-1">Aktywacja wpłat</h1>
+  <p class="text-secondary mb-0">
+    Placówki ze skonfigurowanymi wpłatami. Zatwierdzenie placówki nie włącza płatności: robi to administrator (BR-055).
+  </p>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Placówka</th><th>Odbiorca</th><th>Limity</th><th>Stan</th><th>Akcja</th></tr></thead>
+      <tbody>
+      {% for s in items %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin_shelter_details', shelter_id=s.shelter_id) }}">{{ s.shelter_name }}</a>
+            <div class="small text-secondary">{{ s.shelter_status|label("shelter") }} · zasady v{{ s.terms_version }}</div>
+          </td>
+          <td>{{ s.recipient_name }}{% if s.provider_recipient_id %}<div class="small text-secondary">{{ s.provider_recipient_id }}</div>{% endif %}</td>
+          <td>{{ s.min_amount|pln }} – {{ s.max_amount|pln if s.max_amount else "bez limitu" }}</td>
+          <td>
+            {% if s.enabled %}<span class="badge text-bg-success">Włączone</span>
+            {% else %}<span class="badge text-bg-warning">Wyłączone</span>
+              {% if s.disabled_reason %}<div class="small text-secondary">{{ s.disabled_reason }}</div>{% endif %}
+            {% endif %}
+          </td>
+          <td style="min-width:260px">
+            {% if s.enabled %}
+              <form method="post" action="{{ url_for('admin_donation_disable', shelter_id=s.shelter_id) }}" class="d-flex gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Powód" aria-label="Powód wyłączenia" required>
+                <button type="submit" class="btn btn-sm btn-outline-danger">Wyłącz</button>
+              </form>
+            {% elif s.shelter_status == 'Approved' %}
+              <form method="post" action="{{ url_for('admin_donation_enable', shelter_id=s.shelter_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-success">Włącz wpłaty</button>
+              </form>
+            {% else %}<span class="small text-secondary">Placówka niezatwierdzona</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">Żadna placówka nie skonfigurowała wpłat.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination, "admin_donation_activations") }}
+</div></div>
+{% endblock %}

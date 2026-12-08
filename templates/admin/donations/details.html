@@ -1,0 +1,77 @@
+{% extends "admin/base.html" %}
+{% block title %}Wpłata #{{ donation.id }}{% endblock %}
+
+{% block content %}
+{% set d = donation %}
+{% set refundable = d.amount - d.refunded_amount %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Wpłata #{{ d.id }}</h1>
+  <a href="{{ url_for('admin_donation_list') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Wpłaty</a>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <dl class="row mb-0">
+    <dt class="col-sm-3 text-secondary">Status</dt><dd class="col-sm-9">{{ d.status|label("donation") }}</dd>
+    <dt class="col-sm-3 text-secondary">Kwota</dt><dd class="col-sm-9">{{ d.amount|pln }}</dd>
+    <dt class="col-sm-3 text-secondary">Zwrócono</dt><dd class="col-sm-9">{{ d.refunded_amount|pln }}</dd>
+    <dt class="col-sm-3 text-secondary">Placówka</dt><dd class="col-sm-9">{{ d.shelter_name }}</dd>
+    <dt class="col-sm-3 text-secondary">Cel</dt><dd class="col-sm-9">{{ d.animal_name or "Wsparcie ogólne" }}</dd>
+    <dt class="col-sm-3 text-secondary">Odbiorca (kopia)</dt><dd class="col-sm-9">{{ d.recipient_name }}, zasady v{{ d.terms_version }}</dd>
+    <dt class="col-sm-3 text-secondary">Płatność u operatora</dt><dd class="col-sm-9"><code>{{ d.provider_payment_id or "—" }}</code></dd>
+    <dt class="col-sm-3 text-secondary">Utworzona</dt><dd class="col-sm-9">{{ d.created_at }}</dd>
+    <dt class="col-sm-3 text-secondary">Potwierdzona</dt><dd class="col-sm-9">{{ d.confirmed_at or "—" }}</dd>
+  </dl>
+</div></div>
+
+<div class="row g-3 mb-4">
+  {% if d.status in ('Succeeded', 'PartiallyRefunded') and refundable > 0 %}
+  <div class="col-md-6"><div class="card border-warning h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Zleć zwrot</h2>
+    <form method="post" action="{{ url_for('admin_donation_refund', donation_id=d.id) }}" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-7">
+        <label for="amount" class="form-label small">Kwota (zł)</label>
+        <input type="text" id="amount" name="amount" class="form-control" inputmode="decimal" required
+               value="{{ '%d,%02d'|format(refundable // 100, refundable % 100) }}">
+      </div>
+      <div class="col-5 d-flex align-items-end">
+        <button type="submit" class="btn btn-warning w-100">Zleć zwrot</button>
+      </div>
+    </form>
+    <div class="form-text mt-2">Do zwrotu: {{ refundable|pln }}. Status zmieni się dopiero po potwierdzeniu operatora.</div>
+  </div></div></div>
+  {% endif %}
+  {% if d.provider_payment_id %}
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Status u operatora</h2>
+    <form method="post" action="{{ url_for('admin_donation_sync', donation_id=d.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i> Sprawdź u operatora</button>
+    </form>
+    <div class="form-text mt-2">Gdy powiadomienie operatora nie dotarło (np. brak publicznego adresu webhooka).</div>
+  </div></div></div>
+  {% endif %}
+</div>
+
+<div class="card"><div class="card-body">
+  <h2 class="h6 mb-3">Zdarzenia operatora</h2>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Zdarzenie</th><th>Status</th><th>Suma zwrotów</th><th>Wystąpiło</th><th>Odebrano</th></tr></thead>
+      <tbody>
+      {% for e in d.events %}
+        <tr>
+          <td><code class="small">{{ e.provider_event_id }}</code></td>
+          <td>{{ e.status|label("donation") }}</td>
+          <td>{{ e.refunded_amount|pln if e.refunded_amount else "—" }}</td>
+          <td>{{ e.occurred_at }}</td>
+          <td>{{ e.received_at }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-secondary">Brak zdarzeń.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}
