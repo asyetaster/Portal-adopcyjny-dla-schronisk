@@ -1,0 +1,22 @@
+{# Publiczne statystyki wsparcia (BR-059): kwota, liczba wpłat, wspierający.
+
+   Użycie (profil schroniska, karta zwierzęcia):
+     {% from "components/donation_stats.html" import donation_stats %}
+     {{ donation_stats(donation_stats, "Wsparcie schroniska") }}
+
+   `stats` – wynik GetShelterDonationStatisticsQuery / GetAnimalDonationStatisticsQuery;
+   None (statystyki ukryte przez placówkę) = nic się nie wyświetla.
+   Bez nazwisk i listy transakcji darczyńców. #}
+{% macro donation_stats(stats, title="Wsparcie") %}
+{% if stats is not none %}
+<section class="donation-stats" aria-label="{{ title }}">
+  <h3>{{ title }}</h3>
+  <dl>
+    <div><dt>Zebrano</dt><dd>{{ stats.total|pln }}</dd></div>
+    <div><dt>Wpłaty</dt><dd>{{ stats.donations_count }}</dd></div>
+    <div><dt>Wspierający</dt><dd>{{ stats.supporters_count }}</dd></div>
+  </dl>
+  <p class="hint">Tylko potwierdzone wpłaty, pomniejszone o zwroty.</p>
+</section>
+{% endif %}
+{% endmacro %}

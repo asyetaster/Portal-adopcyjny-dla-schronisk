@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Fałszywy operator płatności{% endblock %}
+
+{% block content %}
+{% set d = donation %}
+<p class="alert alert-warning">
+  <strong>Środowisko testowe.</strong> To fałszywy operator płatności wbudowany w aplikację
+  (<code>PAYMENT_BACKEND=fake</code>). Żadne pieniądze nie są pobierane.
+</p>
+
+<h1>Płatność {{ d.amount|pln }}</h1>
+<dl class="facts">
+  <dt>Odbiorca</dt><dd>{{ d.recipient_name }}</dd>
+  <dt>Identyfikator płatności</dt><dd><code>{{ d.provider_payment_id }}</code></dd>
+  <dt>Status w portalu</dt><dd>{{ d.status|label("donation") }}</dd>
+  {% if d.refunded_amount %}<dt>Zwrócono</dt><dd>{{ d.refunded_amount|pln }}</dd>{% endif %}
+</dl>
+
+{% macro action(name, text, cls="btn") -%}
+<form method="post" action="{{ url_for('fake_operator_action', provider_payment_id=d.provider_payment_id) }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="{{ name }}">
+  {{ caller() if caller is defined else "" }}
+  <button type="submit" class="{{ cls }}">{{ text }}</button>
+</form>
+{%- endmacro %}
+
+<h2>Płatność</h2>
+<div class="button-row">
+  {{ action("pay", "Zapłać") }}
+  {{ action("reject", "Odrzuć (płatność nieudana)", "btn ghost") }}
+  {{ action("cancel", "Anuluj", "btn ghost") }}
+</div>
+
+{% if d.status in ('Succeeded', 'PartiallyRefunded') %}
+<h2>Zwroty</h2>
+{% if refund_request %}
+  <p>Administrator zlecił zwrot <strong>{{ refund_request|pln }}</strong>.</p>
+  {% call action("refund_amount", "Potwierdź zwrot " ~ (refund_request|pln)) %}
+    <input type="hidden" name="refund_amount" value="{{ refund_request }}">
+  {% endcall %}
+{% endif %}
+<div class="button-row">
+  {{ action("refund_half", "Zwróć 50%", "btn ghost") }}
+  {{ action("refund_full", "Zwróć całość", "btn ghost") }}
+</div>
+{% endif %}
+
+{% if d.last_event %}
+<h2>Ostatnie powiadomienie</h2>
+<p class="hint">
+  <code>{{ d.last_event.provider_event_id }}</code>: {{ d.last_event.status|label("donation") }}.
+  Ponowne wysłanie tego samego zdarzenia nie może zmienić wpłaty ani statystyk (AC-025).
+</p>
+{{ action("resend", "Wyślij ponownie to samo powiadomienie", "btn navy") }}
+{% endif %}
+
+<p><a href="{{ url_for('donation_return', donation_id=d.id) }}">Wróć do portalu bez akcji</a></p>
+{% endblock %}

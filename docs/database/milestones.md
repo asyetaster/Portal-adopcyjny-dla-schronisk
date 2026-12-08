@@ -574,6 +574,8 @@ Terminy psa na karcie zwierzęcia i na profilu schroniska.
 - `payments/fake.py`: **fałszywy operator** w tej samej aplikacji: strona `/fake-operator/pay/<provider_payment_id>` z przyciskami „Zapłać”, „Odrzuć”, „Zwróć 50%”, „Zwróć całość”, które wysyłają na webhook zdarzenie podpisane HMAC z `SECRET_KEY`,
 - prawdziwy operator to później tylko nowy moduł w `payments/`, bez zmian w operacjach.
 
+**Decyzja (Q13): PayU sandbox** przez `python-getpaid-core` + `python-getpaid-payu` (`payments/payu.py`). Przełącznik `PAYMENT_BACKEND=fake|payu` w `.env` (wzór: `.env.example`, z publicznym testowym POS PayU, bez rejestracji). Jeden punkt płatności portalu; `provider_recipient_id` jest informacyjne. Status z webhooka (`PAYMENT_PUBLIC_URL`, lokalnie tunel) albo z odpytania API: strona powrotu, „Sprawdź u operatora” w adminie i `python -m payments.sync` (cron). Zwrot zleca admin (`RequestDonationRefundCommand` + `/admin/donations/<id>/refund`), a status zmienia dopiero potwierdzenie operatora.
+
 **Operacje** (`operations/donation/`)
 
 | Klasa | `execute(...)` | Reguły |
@@ -583,7 +585,7 @@ Terminy psa na karcie zwierzęcia i na profilu schroniska.
 | `EnableShelterDonationsCommand` | `actor_id: int, shelter_id: int` | Tylko admin; placówka `Approved`, ustawienia kompletne (BR-055). |
 | `DisableShelterDonationsCommand` | `actor_id: int, shelter_id: int, reason: str` | Kierownik albo admin; nie dotyka rozpoczętych płatności. |
 | `ListDonationActivationRequestsQuery` | `page: int = 1, limit: int = 20` | Admin: placówki ze skonfigurowanymi, ale niewłączonymi wpłatami. |
-| `SetAnimalDonationAvailabilityCommand` | `actor_id: int, shelter_id: int, animal_id: int, enabled: bool` | Włączenie tylko dla `Available` / `AdoptionInProgress`. |
+| `SetAnimalDonationAvailabilityCommand` | `actor_id: int, shelter_id: int, animal_id: int, enabled: bool` | Kierownik. Domyślnie wsparcie jest włączone od publikacji karty (`PublishAnimalProfileCommand`, migracja `0003`); tu można je wyłączyć. Włączenie tylko dla `Available` / `AdoptionInProgress`. |
 | `SetShelterDonationStatisticsVisibilityCommand` | `actor_id: int, shelter_id: int, public: bool` | |
 | `GetDonationOptionsQuery` | `shelter_id: int, animal_id: int = 0` | Odbiorca, zasady, prowizje, kwoty, `available` (warunki D13). |
 | `StartDonationCommand` | `user_id: int, shelter_id: int, amount: int, animal_id: int = 0` → `int` | Warunki D13; kwota w limitach; kopia `recipient_name` i `terms_version`; `Pending`. |

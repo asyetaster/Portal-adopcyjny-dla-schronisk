@@ -11,6 +11,22 @@ from operations.animal.UpdateAnimalCareRequirementsCommand import (
 from operations.animal.UpdateAnimalProfileCommand import UpdateAnimalProfileCommand
 from operations.animal.WithdrawAnimalProfileCommand import WithdrawAnimalProfileCommand
 from operations.demo.animals import ANIMALS, photo_for
+from operations.demo.donations import DONATIONS, SETTINGS
+from operations.donation.ApplyPaymentStatusUpdateCommand import ApplyPaymentStatusUpdateCommand
+from operations.donation.ConfigureShelterDonationSettingsCommand import (
+    ConfigureShelterDonationSettingsCommand,
+)
+from operations.donation.EnableShelterDonationsCommand import EnableShelterDonationsCommand
+from operations.donation.SetAnimalDonationAvailabilityCommand import (
+    SetAnimalDonationAvailabilityCommand,
+)
+from operations.donation.SetDonationProviderPaymentCommand import (
+    SetDonationProviderPaymentCommand,
+)
+from operations.donation.SetShelterDonationStatisticsVisibilityCommand import (
+    SetShelterDonationStatisticsVisibilityCommand,
+)
+from operations.donation.StartDonationCommand import StartDonationCommand
 
 from operations.shelter.ApproveShelterRegistrationCommand import (
     ApproveShelterRegistrationCommand,
@@ -673,7 +689,10 @@ class SeedDemoDataCommand:
         animals = self._seed_animals(ids)
         self._seed_adoption_profiles(ids)
         self._seed_favorites(ids)
-        return {"users": len(ids), "shelters": shelters, "animals": animals}
+        donations = self._seed_donations(ids)
+        return {
+            "users": len(ids), "shelters": shelters, "animals": animals, "donations": donations,
+        }
 
     def _seed_users(self) -> dict[str, int]:
         ids = {}
@@ -843,3 +862,74 @@ class SeedDemoDataCommand:
             AddAnimalToFavoritesCommand(self.connection).execute(
                 user_id=ids["ewa@demo.pl"], animal_id=aid
             )
+
+    def _seed_donations(self, ids: dict[str, int]) -> int:
+        """M8: ustawienia wpłat i wpłaty demo z fałszywym operatorem. Idempotentne."""
+        admin_id = ids["admin@demo.pl"]
+        shelter_ids = {}
+        for shelter_name, author, settings, enable, stats_public in SETTINGS:
+            shelter_id = self.connection.execute(
+                text("SELECT id FROM shelters WHERE name = :name"), {"name": shelter_name}
+            ).scalar_one_or_none()
+            if shelter_id is None:
+                continue
+            shelter_ids[shelter_name] = shelter_id
+            configured = self.connection.execute(
+                text("SELECT 1 FROM donation_settings WHERE shelter_id = :id"), {"id": shelter_id}
+            ).first()
+            if configured:
+                continue
+            ConfigureShelterDonationSettingsCommand(self.connection).execute(
+                actor_id=ids[author], shelter_id=shelter_id, **settings
+            )
+            if enable:
+                EnableShelterDonationsCommand(self.connection).execute(
+                    actor_id=admin_id, shelter_id=shelter_id
+                )
+            if stats_public:
+                SetShelterDonationStatisticsVisibilityCommand(self.connection).execute(
+                    actor_id=ids[author], shelter_id=shelter_id, public=True
+                )
+
+        shelter_id = shelter_ids.get(SETTINGS[0][0])
+        if shelter_id is None:
+            return 0
+        already = self.connection.execute(
+            text("SELECT 1 FROM donations WHERE shelter_id = :id"), {"id": shelter_id}
+        ).first()
+        if already:
+            return 0
+
+        # Wsparcie zwierząt jest włączone od publikacji; wpłaty idą na pierwsze dwa,
+        # a trzeciemu kierownik je wyłącza (pokaz opcji z panelu).
+        manager_id = ids[SETTINGS[0][1]]
+        published = self.connection.execute(
+            text("""
+                SELECT id FROM animals
+                WHERE shelter_id = :id AND status = 'Available' AND is_hidden = 0
+                ORDER BY id LIMIT 3
+            """),
+            {"id": shelter_id},
+        ).scalars().all()
+        animal_ids = published[:2]
+        for animal_id in published[2:]:
+            SetAnimalDonationAvailabilityCommand(self.connection).execute(
+                actor_id=manager_id, shelter_id=shelter_id, animal_id=animal_id, enabled=False
+            )
+
+        for number, (email, amount, for_animal, events) in enumerate(DONATIONS, start=1):
+            donation_id = StartDonationCommand(self.connection).execute(
+                user_id=ids[email], shelter_id=shelter_id, amount=amount,
+                animal_id=animal_ids[number % len(animal_ids)] if for_animal and animal_ids else 0,
+            )
+            ppid = f"fake-demo-{donation_id}"
+            SetDonationProviderPaymentCommand(self.connection).execute(
+                donation_id=donation_id, provider_payment_id=ppid
+            )
+            for status, refunded in events:
+                ApplyPaymentStatusUpdateCommand(self.connection).execute(
+                    provider_event_id=f"{ppid}:{status}:{refunded}",
+                    provider_payment_id=ppid, status=status, refunded_amount=refunded,
+                    occurred_at="",
+                )
+        return len(DONATIONS)

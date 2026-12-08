@@ -35,6 +35,8 @@
   'account_email_confirm': 'account_profile',
   'shelter_new': 'my_shelters',
   'shelter_resubmit_form': 'my_shelters',
+  'account_donation_details': 'account_donation_list',
+  'donation_return': 'account_donation_list',
 } %}
 {% set current_section = nav_sections.get(request.endpoint, request.endpoint) %}
 {% macro nav_link(endpoint, text) -%}
@@ -53,6 +55,7 @@
       {% if g.user %}
         {{ nav_link('account_profile', 'Mój profil') }}
         {{ nav_link('favorites_list', 'Ulubione') }}
+        {{ nav_link('account_donation_list', 'Moje wpłaty') }}
         {{ nav_link('my_shelters', 'Moje placówki') }}
         {% if g.user['is_admin'] %}<a href="{{ url_for('user_list') }}">Administracja</a>{% endif %}
         <form method="post" action="{{ url_for('logout') }}">
@@ -97,6 +100,7 @@
       <ul>
         {% if g.user %}
           <li><a href="{{ url_for('favorites_list') }}">Ulubione</a></li>
+          <li><a href="{{ url_for('account_donation_list') }}">Moje wpłaty</a></li>
           <li><a href="{{ url_for('my_shelters') }}">Moje placówki</a></li>
         {% else %}
           <li><a href="{{ url_for('login') }}">Zaloguj się</a></li>

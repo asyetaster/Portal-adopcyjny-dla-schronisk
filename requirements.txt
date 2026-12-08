@@ -4,5 +4,10 @@ Flask>=3.0
 Flask-WTF>=1.2
 SQLAlchemy>=2.0
 
+# Płatności (M8): PayU przez python-getpaid; .env z ustawieniami
+python-getpaid-core>=3.2,<4
+python-getpaid-payu>=3.2,<4
+python-dotenv>=1.0
+
 # dev — testowanie
 pytest>=8.0

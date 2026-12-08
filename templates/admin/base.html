@@ -51,6 +51,12 @@
           </a>
         </li>
         <li class="nav-item">
+          <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin_donation_') else '' }}"
+             href="{{ url_for('admin_donation_list') }}">
+            <i class="bi bi-piggy-bank me-2"></i> Wpłaty
+          </a>
+        </li>
+        <li class="nav-item">
           <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin_mail_') else '' }}"
              href="{{ url_for('admin_mail_list') }}">
             <i class="bi bi-envelope me-2"></i> Maile

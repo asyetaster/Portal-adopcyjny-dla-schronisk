@@ -11,7 +11,14 @@ from operations.errors import BusinessRuleError
 
 
 class PublishAnimalProfileCommand:
-    """Szkic albo wycofana karta → ``Available``. Warunki: RB-001 i BR-008."""
+    """Szkic albo wycofana karta → ``Available``. Warunki: RB-001 i BR-008.
+
+    Publikacja włącza wsparcie finansowe zwierzęcia (``donations_enabled = 1``, M8):
+    przycisk „Nakarm psiaka” / „Wesprzyj” pojawia się, gdy placówka ma włączone
+    wpłaty. Kierownik może je wyłączyć dla danego zwierzęcia
+    (``SetAnimalDonationAvailabilityCommand``); ponowna publikacja po wycofaniu
+    znowu je włącza, bo wycofanie zeruje flagę (``end_animal_activity``).
+    """
 
     def __init__(self, connection: Connection):
         self.connection = connection
@@ -38,6 +45,7 @@ class PublishAnimalProfileCommand:
                 SET
                     status = 'Available',
                     withdrawn_reason = NULL,
+                    donations_enabled = 1,
                     published_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
                     last_confirmed_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
                     last_confirmed_by = :actor_id,
