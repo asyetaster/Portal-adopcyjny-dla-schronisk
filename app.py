@@ -7,6 +7,7 @@ i rejestrowane automatycznie.
 import os
 import secrets
 import warnings
+from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask
@@ -17,7 +18,10 @@ from payments import get_gateway
 from routes import register_routes
 
 # Ustawienia z pliku .env (wzór: .env.example); zmienne środowiska mają pierwszeństwo.
-load_dotenv()
+# Ścieżka jawnie obok app.py: pod uWSGI (np. PythonAnywhere) load_dotenv() bez
+# argumentu szuka .env w bieżącym katalogu procesu i go nie znajduje.
+ENV_FILE = Path(__file__).resolve().parent / ".env"
+load_dotenv(ENV_FILE)
 
 csrf = CSRFProtect()
 

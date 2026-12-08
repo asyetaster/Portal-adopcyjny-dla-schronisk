@@ -12,6 +12,7 @@ odpytanie i webhook z tą samą informacją nie podwajają wpłat (AC-025).
 
 import logging
 import sys
+from pathlib import Path
 from collections.abc import Iterable, Mapping
 
 from sqlalchemy import Engine
@@ -69,7 +70,7 @@ def main() -> int:
 
     from database import create_engine_from_url
 
-    load_dotenv()
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
     logging.basicConfig(level=logging.INFO)
     engine = create_engine_from_url()
     try:
