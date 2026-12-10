@@ -948,3 +948,28 @@ def test_all_operations_are_discoverable_by_cli_runner():
     animal_ops = [n for n, c in operations.items() if c.__module__.startswith("operations.animal.")]
     assert len(animal_ops) == 16
     cli.build_parser(operations)  # rzuca OperationError przy złym typie parametru
+
+
+# --- Galeria zdjęć na karcie zwierzęcia -------------------------------------
+
+def test_animal_page_gallery_has_arrows_counter_and_thumbnails(app, client, world):
+    animal_id = _published(app, world, "Galeria")
+    _photo(app, world["manager_a"], world["shelter_a"], animal_id, "druga.jpg")
+    _photo(app, world["manager_a"], world["shelter_a"], animal_id, "trzecia.jpg")
+    html = client.get(f"/animals/{animal_id}").get_data(as_text=True)
+
+    assert html.count("data-slide") == 3
+    assert html.count("data-slide hidden") == 2  # widoczne tylko pierwsze zdjęcie
+    assert html.count("data-gallery-thumb") == 3  # miniatura każdego zdjęcia, także pierwszego
+    assert 'aria-label="Poprzednie zdjęcie"' in html and 'aria-label="Następne zdjęcie"' in html
+    assert "1</span> / 3" in html
+    assert "js/gallery.js" in html
+    assert client.get("/static/js/gallery.js").status_code == 200
+
+
+def test_animal_page_with_single_photo_has_no_gallery_controls(app, client, world):
+    animal_id = _published(app, world, "Jedno")
+    html = client.get(f"/animals/{animal_id}").get_data(as_text=True)
+    assert html.count("data-slide") == 1
+    for fragment in ("gallery-nav", "thumbs", "gallery-count"):
+        assert fragment not in html
