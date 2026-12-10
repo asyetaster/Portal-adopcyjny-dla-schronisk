@@ -1,4 +1,4 @@
-{# Komponent wyświetlający wynik dopasowania (compatibility).
+{# Komponent wyświetlający wynik dopasowania (compatibility) - siatka kafelków 3x2 wyrównana do lewej.
 
    Użycie:
      {% from "components/compatibility.html" import compatibility %}
@@ -7,40 +7,77 @@
    `items` – lista słowników z evaluate():
      [{criterion, category, explanation}, ...]
 
-   Kategorie: Match, Mismatch, NoData, NotApplicable. #}
+   Kategorie: Match, Mismatch, NoData, NotApplicable.
+
+   Uwaga: kolory (--c-*) są zdefiniowane w CSS na klasie `.compat`,
+   więc cały komponent musi być owinięty w `.compat`. #}
 {% macro compatibility(items) %}
+{% set label_map = {
+  'children': 'Dzieci',
+  'dogs': 'Psy',
+  'cats': 'Koty',
+  'experience': 'Doświadczenie',
+  'activity': 'Aktywność',
+  'special_care': 'Opieka specjalna'
+} %}
+{% set status_map = {
+  'Match': 'Zgodne',
+  'Mismatch': 'Rozbieżność',
+  'NoData': 'Brak danych',
+  'NotApplicable': 'Nie dotyczy'
+} %}
+
+{% macro icon(category) -%}
+  {%- if category == 'Match' -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+  {%- elif category == 'Mismatch' -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+  {%- elif category == 'NoData' -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.2 9.2a3 3 0 1 1 4.4 2.7c-.9.5-1.6 1.1-1.6 2.1"/><path d="M12 17.6v.1"/></svg>
+  {%- else -%}
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 12h11"/></svg>
+  {%- endif -%}
+{%- endmacro %}
+
 {% if not items %}
   <p class="hint">Brak danych do dopasowania.</p>
 {% else %}
-  <dl class="compatibility-list">
-    {% for item in items %}
-      {% set criterion = item.criterion %}
-      {% set category = item.category %}
-      {% set explanation = item.explanation %}
-      {% set label_map = {
-          "children": "Dzieci",
-          "dogs": "Psy",
-          "cats": "Koty",
-          "experience": "Doświadczenie",
-          "activity": "Aktywność",
-          "special_care": "Szczególna opieka",
-      } %}
-      <dt class="compat-criterion">{{ label_map.get(criterion, criterion) }}</dt>
-      <dd class="compat-result compat-{{ category.lower() }}">
-        <span class="compat-badge compat-{{ category.lower() }}">{{ category }}</span>
-        <span class="compat-explanation">{{ explanation }}</span>
-      </dd>
-    {% endfor %}
-  </dl>
+  {% set counts = {
+    'Match': items | selectattr('category', 'equalto', 'Match') | list | length,
+    'Mismatch': items | selectattr('category', 'equalto', 'Mismatch') | list | length,
+    'NoData': items | selectattr('category', 'equalto', 'NoData') | list | length,
+    'NotApplicable': items | selectattr('category', 'equalto', 'NotApplicable') | list | length
+  } %}
 
-  <div class="compat-summary">
-    <h4>Podsumowanie</h4>
-    <ul>
-      <li class="match">✓ Zgodnych: {{ items|selectattr("category", "equalto", "Match")|list|length }}</li>
-      <li class="mismatch">✗ Rozbieżności: {{ items|selectattr("category", "equalto", "Mismatch")|list|length }}</li>
-      <li class="nodata">? Brak danych: {{ items|selectattr("category", "equalto", "NoData")|list|length }}</li>
-      <li class="notapplicable">– Nie dotyczy: {{ items|selectattr("category", "equalto", "NotApplicable")|list|length }}</li>
+  <div class="compat" role="group" aria-label="Zgodność z wymaganiami zwierzęcia">
+
+    <ul class="compat-summary" aria-label="Podsumowanie zgodności">
+      {% for cat in ['Match', 'Mismatch', 'NoData', 'NotApplicable'] %}
+      <li class="compat-chip compat-{{ cat.lower() }}"
+          aria-label="{{ status_map[cat] }}: {{ counts[cat] }}">
+        {{ icon(cat) }}
+        <span class="compat-chip-count">{{ counts[cat] }}</span>
+        <span class="compat-chip-label">{{ status_map[cat] }}</span>
+      </li>
+      {% endfor %}
     </ul>
+
+    <ul class="compat-cards" role="list">
+      {% for item in items %}
+        {% set category = item.category %}
+        <li class="compat-card compat-{{ category.lower() }}">
+          <div class="compat-card-header">
+            <span class="compat-card-label">{{ label_map.get(item.criterion, item.criterion) }}</span>
+            <span class="compat-badge compat-{{ category.lower() }}">
+              {{ icon(category) }}
+              {{ status_map.get(category, category) }}
+            </span>
+          </div>
+          <p class="compat-card-explanation">{{ item.explanation }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+
     <p class="hint">
       <strong>Pamiętaj:</strong> Dopasowanie nie gwarantuje adopcji ani nie zastępuje rozmowy ze schroniskiem.
       Rozbieżności oznaczają tematy do omówienia, a nie automatyczną odmowę.
