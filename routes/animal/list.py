@@ -30,6 +30,7 @@ def register(app: Flask) -> None:
             "age_to": _years("age_to"),
             "in_progress": request.args.get("in_progress") == "1",
             "sort": request.args.get("sort", "published"),
+            "favorites_only": request.args.get("favorites_only") == "1",
         }
         if values["species"] not in SPECIES:
             values["species"] = ""
@@ -62,6 +63,7 @@ def register(app: Flask) -> None:
             sort=values["sort"],
             page=page_num,
             viewer_id=viewer_id,
+            favorites_only=values["favorites_only"],
         )
 
         # Parametry do linków paginacji i „Wyczyść filtry” (bez wartości domyślnych).
@@ -70,6 +72,7 @@ def register(app: Flask) -> None:
             "size": values["sizes"], "voivodeship": values["voivodeship"], "city": values["city"],
             "age_from": values["age_from"], "age_to": values["age_to"],
             "in_progress": "1" if values["in_progress"] else "",
+            "favorites_only": "1" if values["favorites_only"] else "",
             "sort": values["sort"] if values["sort"] != "published" else "",
             "shelter_id": shelter["id"] if shelter else "",
         }
