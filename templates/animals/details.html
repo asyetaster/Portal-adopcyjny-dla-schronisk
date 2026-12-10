@@ -7,11 +7,21 @@
 <p><a href="{{ url_for('animal_list') }}">← Wszystkie zwierzęta</a></p>
 
 <div class="animal-layout">
-  <div class="gallery">
+  <div class="gallery" data-gallery>
     {% if animal.photos %}
-      <div class="main">
-        <img src="{{ url_for('static', filename=animal.photos[0].file_path) }}"
-             alt="{{ animal.photos[0].alt_text or ('Zdjęcie: ' ~ animal.name) }}">
+            {% set many = animal.photos|length > 1 %}
+      <div class="main"{% if many %} role="group" aria-roledescription="karuzela" aria-label="Zdjęcia: {{ animal.name }}" tabindex="0"{% endif %}>
+        {% for photo in animal.photos %}
+          <figure class="slide" data-slide{% if not loop.first %} hidden{% endif %}>
+            <img src="{{ url_for('static', filename=photo.file_path) }}"
+                 alt="{{ photo.alt_text or ('Zdjęcie: ' ~ animal.name) }}">
+          </figure>
+        {% endfor %}
+        {% if many %}
+          <button type="button" class="gallery-nav prev" data-gallery-prev aria-label="Poprzednie zdjęcie">&#8249;</button>
+          <button type="button" class="gallery-nav next" data-gallery-next aria-label="Następne zdjęcie">&#8250;</button>
+          <span class="gallery-count" aria-live="polite"><span data-gallery-current>1</span> / {{ animal.photos|length }}</span>
+        {% endif %}
         {% if g.user and animal.is_favorite is defined %}
           <button type="button" class="favorite-btn"
                   data-animal-id="{{ animal.id }}"
@@ -22,12 +32,12 @@
           </button>
         {% endif %}
       </div>
-      {% if animal.photos|length > 1 %}
+      {% if many %}
       <div class="thumbs">
-        {% for photo in animal.photos[1:] %}
-          <a href="{{ url_for('static', filename=photo.file_path) }}">
-            <img src="{{ url_for('static', filename=photo.file_path) }}"
-                 alt="{{ photo.alt_text or ('Zdjęcie: ' ~ animal.name) }}" loading="lazy"></a>
+        {% for photo in animal.photos %}
+          <a href="{{ url_for('static', filename=photo.file_path) }}" data-gallery-thumb
+             aria-label="Zdjęcie {{ loop.index }} z {{ animal.photos|length }}"{% if loop.first %} aria-current="true"{% endif %}>
+            <img src="{{ url_for('static', filename=photo.file_path) }}" alt="" loading="lazy"></a>
         {% endfor %}
       </div>
       {% endif %}
@@ -112,4 +122,8 @@
   E-mail: <a href="mailto:{{ animal.contact_email }}">{{ animal.contact_email }}</a>
   {% if animal.contact_phone %}<br>Telefon: {{ animal.contact_phone }}{% endif %}
 </p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gallery.js') }}"></script>
 {% endblock %}

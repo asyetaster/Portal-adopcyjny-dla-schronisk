@@ -31,14 +31,14 @@ h1, h2, h3, h4 { font-family: var(--head); margin: 0; letter-spacing: -.02em; li
 
 /* ---------- przyciski ---------- */
 .btn,
-.page button:not(.favorite-btn) {
+.page button:not(.favorite-btn):not(.gallery-nav) {
   display: inline-flex; align-items: center; gap: .5em;
   padding: 14px 28px; border: 2px solid var(--coral); background: var(--coral); color: #fff;
   font: 600 11px/1 var(--head); letter-spacing: .14em; text-transform: uppercase;
   border-radius: var(--radius); cursor: pointer; transition: .2s;
 }
 .btn:hover,
-.page button:not(.favorite-btn):hover { background: var(--coral-dark); border-color: var(--coral-dark); color: #fff; text-decoration: none; }
+.page button:not(.favorite-btn):not(.gallery-nav):hover { background: var(--coral-dark); border-color: var(--coral-dark); color: #fff; text-decoration: none; }
 .btn.outline { background: transparent; border-color: rgba(255,255,255,.55); }
 .btn.outline:hover { background: #fff; color: var(--navy); border-color: #fff; }
 .btn.ghost { background: transparent; border-color: var(--coral); color: var(--coral); }
@@ -288,11 +288,30 @@ form.filters { display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex
 /* ---------- karta zwierzęcia (animals/details.html) ---------- */
 .animal-layout { display: grid; gap: 50px; grid-template-columns: 1.1fr 1fr; align-items: start; }
 .animal-layout h1 { margin-top: 0; }
-.gallery .main { position: relative; }
-.gallery .main img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery .main { position: relative; overflow: hidden; background: var(--navy); touch-action: pan-y; }
+.gallery .main:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+.gallery .slide { margin: 0; }
+.gallery .slide img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+/* Strzałki i licznik działają tylko z JS (gallery.js dodaje .is-ready); bez JS zostaje pierwsze zdjęcie i miniatury-linki. */
+.gallery .gallery-nav, .gallery .gallery-count { display: none; }
+.gallery.is-ready .gallery-nav {
+  display: grid; place-items: center; position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 0;
+  background: rgba(36, 37, 58, .72); color: #fff; font: 400 28px/1 var(--head); cursor: pointer; transition: background .2s;
+}
+.gallery.is-ready .gallery-nav:hover { background: var(--coral); }
+.gallery.is-ready .gallery-nav:focus-visible { outline: 3px solid var(--coral); outline-offset: -3px; }
+.gallery .gallery-nav.prev { left: 0; }
+.gallery .gallery-nav.next { right: 0; }
+.gallery.is-ready .gallery-count {
+  display: block; position: absolute; left: 0; bottom: 0; z-index: 2; padding: 4px 12px;
+  background: rgba(36, 37, 58, .72); color: #fff; font: 600 12px var(--head); letter-spacing: .08em;
+}
 .gallery .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-.gallery .thumbs img { width: 88px; height: 88px; object-fit: cover; transition: opacity .2s; }
-.gallery .thumbs a:hover img { opacity: .8; }
+.gallery .thumbs a { display: block; opacity: .7; transition: opacity .2s; }
+.gallery .thumbs a:hover { opacity: 1; }
+.gallery .thumbs a[aria-current] { opacity: 1; outline: 2px solid var(--coral); outline-offset: 2px; }
+.gallery .thumbs img { display: block; width: 88px; height: 88px; object-fit: cover; }
 .page .tag { margin: 0 4px 6px 0; }
 dl.facts { display: grid; grid-template-columns: max-content 1fr; margin: 20px 0; border-top: 1px solid var(--line); }
 dl.facts dt, dl.facts dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
