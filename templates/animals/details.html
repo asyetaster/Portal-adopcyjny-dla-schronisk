@@ -77,22 +77,23 @@
     </dl>
 
     {{ donation_stats_box(donation_stats, "Wsparcie dla: " ~ animal.name) }}
-
-    {# M4: Dopasowanie profilu warunków #}
-    {% if g.user %}
-      <h3>Twoje dopasowanie</h3>
-      {% if animal.compatibility is defined and animal.compatibility.has_profile %}
-        {{ compatibility(animal.compatibility['items']) }}
-      {% else %}
-        <p class="hint">
-          Uzupełnij <a href="{{ url_for('adoption_profile_edit') }}">profil warunków adopcyjnych</a>,
-          aby zobaczyć dopasowanie do tego zwierzęcia.
-        </p>
-      {% endif %}
-    {% endif %}
-    {# M4: przycisk ulubionych i dopasowanie. M5: „Zgłoś zainteresowanie”. M7: terminy spacerów. #}
   </div>
 </div>
+
+{# M4: Dopasowanie profilu warunków - full-width section #}
+{% if g.user %}
+  <section class="compat-section" aria-labelledby="compat-section-title">
+    <h3 id="compat-section-title">Twoje dopasowanie</h3>
+    {% if animal.compatibility is defined and animal.compatibility.has_profile %}
+      {{ compatibility(animal.compatibility['items']) }}
+    {% else %}
+      <p class="hint">
+        Uzupełnij <a href="{{ url_for('adoption_profile_edit') }}">profil warunków adopcyjnych</a>,
+        aby zobaczyć dopasowanie do tego zwierzęcia.
+      </p>
+    {% endif %}
+  </section>
+{% endif %}
 
 <h2>Charakter</h2>
 <p>{{ animal.description }}</p>

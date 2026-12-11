@@ -45,6 +45,7 @@ class SearchAnimalsQuery:
         page: int = 1,
         limit: int = 12,
         viewer_id: int = 0,
+        favorites_only: bool = False,
     ) -> dict:
         conditions = [VISIBLE_ANIMAL_SQL]
         params: dict = {}
@@ -88,6 +89,10 @@ class SearchAnimalsQuery:
             )
             params["age_from"] = max(age_from_months, 0)
             params["age_to"] = age_to_months if age_to_months >= 0 else NO_UPPER_AGE_LIMIT
+
+        # Favorites only filter - requires viewer_id
+        if favorites_only and viewer_id:
+            conditions.append("EXISTS (SELECT 1 FROM favorite_animals fa WHERE fa.animal_id = a.id AND fa.user_id = :viewer_id)")
 
         where = "WHERE " + " AND ".join(f"({c.strip()})" for c in conditions)
 

@@ -54,7 +54,6 @@
       {{ nav_link('shelter_list', 'Schroniska') }}
       {% if g.user %}
         {{ nav_link('account_profile', 'Mój profil') }}
-        {{ nav_link('favorites_list', 'Ulubione') }}
         {{ nav_link('account_donation_list', 'Moje wpłaty') }}
         {{ nav_link('my_shelters', 'Moje placówki') }}
         {% if g.user['is_admin'] %}<a href="{{ url_for('user_list') }}">Administracja</a>{% endif %}
@@ -95,19 +94,18 @@
         {% if g.user %}<li><a href="{{ url_for('account_profile') }}">Mój profil</a></li>{% endif %}
       </ul>
     </div>
-    <div>
-      <h4>Konto</h4>
-      <ul>
-        {% if g.user %}
-          <li><a href="{{ url_for('favorites_list') }}">Ulubione</a></li>
-          <li><a href="{{ url_for('account_donation_list') }}">Moje wpłaty</a></li>
-          <li><a href="{{ url_for('my_shelters') }}">Moje placówki</a></li>
-        {% else %}
-          <li><a href="{{ url_for('login') }}">Zaloguj się</a></li>
-          <li><a href="{{ url_for('register_form') }}">Załóż konto</a></li>
-        {% endif %}
-      </ul>
-    </div>
+      <div>
+        <h4>Konto</h4>
+        <ul>
+          {% if g.user %}
+            <li><a href="{{ url_for('account_donation_list') }}">Moje wpłaty</a></li>
+            <li><a href="{{ url_for('my_shelters') }}">Moje placówki</a></li>
+          {% else %}
+            <li><a href="{{ url_for('login') }}">Zaloguj się</a></li>
+            <li><a href="{{ url_for('register_form') }}">Załóż konto</a></li>
+          {% endif %}
+        </ul>
+      </div>
   </div>
   <div class="wrap footer-bottom">
     <span>© Łapa w łapę</span>
