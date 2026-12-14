@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Zgłoszenie wolontariackie{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('volunteering_offer', shelter_id=offer.shelter_id) }}">← Wolontariat: {{ offer.shelter_name }}</a></p>
+<h1>Zgłoszenie wolontariackie</h1>
+
+{% if active_application %}
+  <p class="alert alert-warning">
+    Masz już aktywne zgłoszenie do tej placówki. Możesz mieć tylko jedno — wycofaj je albo poczekaj na decyzję.
+    <a href="{{ url_for('account_volunteering_details', application_id=active_application.id) }}">Zobacz zgłoszenie</a>
+  </p>
+{% elif not offer.recruitment_open %}
+  <p class="alert alert-warning">Nabór wolontariuszy jest teraz zamknięty.</p>
+{% else %}
+<p class="hint">Nie wymagamy profilu adopcyjnego. Poniżej widzisz wymagania placówki i dane, które do niej trafią.</p>
+
+<h2>Wymagania placówki</h2>
+{% if offer.requirement_lines %}<ul>{% for line in offer.requirement_lines %}<li>{{ line }}</li>{% endfor %}</ul>{% else %}<p>Brak dodatkowych wymagań.</p>{% endif %}
+{% if offer.age_rules %}<p><strong>Wiek:</strong> {{ offer.age_rules }}</p>{% endif %}
+{% if offer.onboarding_info %}<p><strong>Wdrożenie:</strong> {{ offer.onboarding_info }}</p>{% endif %}
+
+<h2>Co zobaczy placówka</h2>
+<p>Tylko to zgłoszenie: dane kontaktowe, preferowane formy pomocy, dostępność, doświadczenie i wiadomość. Nie zobaczy Twojego profilu adopcyjnego, ulubionych ani wpłat.</p>
+
+<form method="post" action="{{ url_for('volunteering_apply', shelter_id=offer.shelter_id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field">
+    <label for="contact_name">Imię i nazwisko *</label>
+    <input type="text" id="contact_name" name="contact_name" maxlength="200" required
+           value="{{ profile.first_name }} {{ profile.last_name }}">
+  </div>
+  <div class="field">
+    <label for="contact_email">E-mail do kontaktu *</label>
+    <input type="email" id="contact_email" name="contact_email" maxlength="254" required value="{{ profile.email }}">
+  </div>
+  <div class="field">
+    <label for="contact_phone">Telefon</label>
+    <input type="tel" id="contact_phone" name="contact_phone" maxlength="30" value="{{ profile.phone or '' }}">
+    <span class="hint">Pole opcjonalne.</span>
+  </div>
+
+  <fieldset>
+    <legend>Preferowane formy pomocy</legend>
+    {% for f in offer.forms %}
+      <label class="checkbox"><input type="checkbox" name="preferred_forms" value="{{ f }}"> {{ f }}</label>
+    {% else %}
+      <p class="hint">Placówka nie określiła form pomocy. Opisz je w wiadomości.</p>
+    {% endfor %}
+  </fieldset>
+
+  <div class="field">
+    <label for="availability">Orientacyjna dostępność *</label>
+    <textarea id="availability" name="availability" rows="3" maxlength="5000" required></textarea>
+    <span class="hint">Np. wtorki i czwartki po 16:00, co drugą sobotę.</span>
+  </div>
+  <div class="field">
+    <label for="experience">Doświadczenie</label>
+    <textarea id="experience" name="experience" rows="3" maxlength="5000"></textarea>
+    <span class="hint">Pole opcjonalne.</span>
+  </div>
+  <div class="field">
+    <label for="message">Wiadomość dla placówki</label>
+    <textarea id="message" name="message" rows="3" maxlength="5000"></textarea>
+    <span class="hint">Pole opcjonalne.</span>
+  </div>
+
+  <label class="checkbox"><input type="checkbox" name="rules_accepted" value="1" required>
+    Zapoznałam/em się z wymaganiami i zasadami placówki. *</label>
+  <label class="checkbox"><input type="checkbox" name="age_confirmed" value="1" required>
+    Oświadczam, że spełniam wymagania wieku. *</label>
+
+  <button type="submit" class="btn">Wyślij zgłoszenie</button>
+</form>
+{% endif %}
+{% endblock %}

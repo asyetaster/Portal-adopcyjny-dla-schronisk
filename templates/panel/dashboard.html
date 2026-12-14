@@ -44,6 +44,14 @@
       <a href="{{ url_for('panel_animal_list', shelter_id=shelter.id) }}">Zarządzaj kartami →</a>
     </div></div>
   </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-secondary small">Wolontariat</div>
+      <div class="fs-5 fw-semibold">{{ volunteering_new }}</div>
+      <div class="small">nowych zgłoszeń{% if volunteering_open %} · nabór otwarty{% else %} · nabór zamknięty{% endif %}</div>
+      <a href="{{ url_for('panel_volunteering_list', shelter_id=shelter.id) }}">Zgłoszenia →</a>
+    </div></div>
+  </div>
 </div>
-{# Moduły: zgłoszenia (M5), wolontariat (M6), spacery (M7), wpłaty (M8). #}
+{# Moduły: zgłoszenia (M5), spacery (M7). #}
 {% endblock %}

@@ -12,6 +12,7 @@ from operations.animal.UpdateAnimalProfileCommand import UpdateAnimalProfileComm
 from operations.animal.WithdrawAnimalProfileCommand import WithdrawAnimalProfileCommand
 from operations.demo.animals import ANIMALS, photo_for
 from operations.demo.donations import DONATIONS, SETTINGS
+from operations.demo.volunteering import APPLICATIONS, OFFERS
 from operations.donation.ApplyPaymentStatusUpdateCommand import ApplyPaymentStatusUpdateCommand
 from operations.donation.ConfigureShelterDonationSettingsCommand import (
     ConfigureShelterDonationSettingsCommand,
@@ -39,6 +40,20 @@ from operations.shelter.SubmitShelterRegistrationCommand import (
     SubmitShelterRegistrationCommand,
 )
 from operations.user.CreateUserCommand import CreateUserCommand
+from operations.volunteering.AcceptVolunteerApplicationCommand import AcceptVolunteerApplicationCommand
+from operations.volunteering.EndVolunteerCooperationCommand import EndVolunteerCooperationCommand
+from operations.volunteering.OpenVolunteerRecruitmentCommand import OpenVolunteerRecruitmentCommand
+from operations.volunteering.RejectVolunteerApplicationCommand import RejectVolunteerApplicationCommand
+from operations.volunteering.StartVolunteerApplicationReviewCommand import (
+    StartVolunteerApplicationReviewCommand,
+)
+from operations.volunteering.SubmitVolunteerApplicationCommand import SubmitVolunteerApplicationCommand
+from operations.volunteering.UpdateShelterVolunteeringOfferCommand import (
+    UpdateShelterVolunteeringOfferCommand,
+)
+from operations.volunteering.WithdrawVolunteerApplicationCommand import (
+    WithdrawVolunteerApplicationCommand,
+)
 
 from operations.adoption.AddAnimalToFavoritesCommand import AddAnimalToFavoritesCommand
 from operations.adoption.UpdateMyAdoptionConditionsCommand import UpdateMyAdoptionConditionsCommand
@@ -690,8 +705,10 @@ class SeedDemoDataCommand:
         self._seed_adoption_profiles(ids)
         self._seed_favorites(ids)
         donations = self._seed_donations(ids)
+        volunteering = self._seed_volunteering(ids)
         return {
             "users": len(ids), "shelters": shelters, "animals": animals, "donations": donations,
+            "volunteer_applications": volunteering,
         }
 
     def _seed_users(self) -> dict[str, int]:
@@ -933,3 +950,68 @@ class SeedDemoDataCommand:
                     occurred_at="",
                 )
         return len(DONATIONS)
+
+    def _seed_volunteering(self, ids: dict[str, int]) -> int:
+        """M6: oferty wolontariatu i zgłoszenia w każdym statusie. Idempotentne."""
+        shelter_ids: dict[str, int] = {}
+        for shelter_name, author, offer, open_recruitment in OFFERS:
+            shelter_id = self.connection.execute(
+                text("SELECT id FROM shelters WHERE name = :name"), {"name": shelter_name}
+            ).scalar_one_or_none()
+            if shelter_id is None:
+                continue
+            shelter_ids[shelter_name] = shelter_id
+            if self.connection.execute(
+                text("SELECT 1 FROM volunteering_offers WHERE shelter_id = :id"), {"id": shelter_id}
+            ).first():
+                continue
+            UpdateShelterVolunteeringOfferCommand(self.connection).execute(
+                actor_id=ids[author], shelter_id=shelter_id, **offer
+            )
+            if open_recruitment:
+                OpenVolunteerRecruitmentCommand(self.connection).execute(
+                    actor_id=ids[author], shelter_id=shelter_id
+                )
+
+        created = 0
+        for (shelter_name, email, forms, availability, experience, message, state, handler) in APPLICATIONS:
+            shelter_id = shelter_ids.get(shelter_name)
+            if shelter_id is None:
+                continue
+            user_id = ids[email]
+            if self.connection.execute(
+                text("""
+                    SELECT 1 FROM volunteer_applications
+                    WHERE shelter_id = :shelter_id AND applicant_id = :user_id
+                """),
+                {"shelter_id": shelter_id, "user_id": user_id},
+            ).first():
+                continue
+            first_name, last_name = next((f, l) for e, f, l, _ in USERS if e == email)
+            application_id = SubmitVolunteerApplicationCommand(self.connection).execute(
+                user_id=user_id, shelter_id=shelter_id, availability=availability,
+                contact_name=f"{first_name} {last_name}", contact_email=email,
+                rules_accepted=True, age_confirmed=True, preferred_forms=forms,
+                experience=experience, message=message,
+            )
+            created += 1
+            staff = dict(actor_id=ids.get(handler, 0), shelter_id=shelter_id, application_id=application_id)
+            if state in ("InContact", "Accepted", "Ended"):
+                StartVolunteerApplicationReviewCommand(self.connection).execute(
+                    message="Cześć, odezwiemy się w sprawie terminu.", **staff
+                )
+            if state in ("Accepted", "Ended"):
+                AcceptVolunteerApplicationCommand(self.connection).execute(
+                    instructions="Przyjdź w sobotę o 10:00 na wdrożenie. Weź wygodne buty.", **staff
+                )
+            if state == "Ended":
+                EndVolunteerCooperationCommand(self.connection).execute(reason="Koniec sezonu.", **staff)
+            if state == "Rejected":
+                RejectVolunteerApplicationCommand(self.connection).execute(
+                    reason="Na razie mamy komplet osób do tych zadań.", **staff
+                )
+            if state == "Withdrawn":
+                WithdrawVolunteerApplicationCommand(self.connection).execute(
+                    user_id=user_id, application_id=application_id, reason="Zmiana planów."
+                )
+        return created

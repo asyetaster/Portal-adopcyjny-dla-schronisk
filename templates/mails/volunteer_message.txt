@@ -1,0 +1,7 @@
+Dzień dobry {{ name }},
+
+placówka „{{ shelter_name }}” napisała w sprawie Twojego zgłoszenia wolontariackiego:
+
+{{ message }}
+
+Zespół Portalu adopcyjnego

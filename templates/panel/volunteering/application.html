@@ -1,0 +1,69 @@
+{% extends "panel/base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% from "components/timeline.html" import timeline %}
+{% block title %}Zgłoszenie wolontariackie{% endblock %}
+
+{% macro action(endpoint, title, field, placeholder, btn_class, required=true, rows=3) %}
+<div class="col-md-6"><div class="card h-100"><div class="card-body">
+  <h2 class="h6">{{ title }}</h2>
+  <form method="post" action="{{ url_for(endpoint, shelter_id=g.shelter['id'], application_id=application.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="{{ field }}" class="form-control mb-2" rows="{{ rows }}" placeholder="{{ placeholder }}"
+              {% if required %}required{% endif %}></textarea>
+    <button type="submit" class="btn {{ btn_class }}">{{ title }}</button>
+  </form>
+</div></div></div>
+{% endmacro %}
+
+{% block content %}
+{% set a = application %}
+{% set readonly = g.shelter['status'] == 'Blocked' %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">{{ a.contact_name }}</h1>
+  <a href="{{ url_for('panel_volunteering_list', shelter_id=g.shelter['id']) }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Wszystkie zgłoszenia
+  </a>
+</div>
+<p>{{ status_badge(a.status, "volunteering") }}</p>
+
+{% if a.status == 'Accepted' %}
+  <div class="alert alert-success"><strong>Przekazane instrukcje:</strong>
+    <div style="white-space:pre-wrap">{{ a.instructions }}</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body">
+  <dl class="row mb-0">
+    <dt class="col-sm-3">E-mail</dt><dd class="col-sm-9">{{ a.contact_email }}</dd>
+    {% if a.contact_phone %}<dt class="col-sm-3">Telefon</dt><dd class="col-sm-9">{{ a.contact_phone }}</dd>{% endif %}
+    <dt class="col-sm-3">Formy pomocy</dt><dd class="col-sm-9">{{ a.forms|join(", ") if a.forms else "—" }}</dd>
+    <dt class="col-sm-3">Dostępność</dt><dd class="col-sm-9">{{ a.availability }}</dd>
+    <dt class="col-sm-3">Doświadczenie</dt><dd class="col-sm-9">{{ a.experience or "—" }}</dd>
+    <dt class="col-sm-3">Wiadomość</dt><dd class="col-sm-9">{{ a.message or "—" }}</dd>
+    <dt class="col-sm-3">Oświadczenia</dt><dd class="col-sm-9">zapoznanie z zasadami, wymagania wieku</dd>
+  </dl>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 mb-3">Historia</h2>
+  {{ timeline(a.events, "volunteering") }}
+</div></div>
+
+{% if readonly %}
+  <p class="text-secondary">Placówka jest zablokowana — tylko odczyt.</p>
+{% elif a.is_active %}
+<div class="row g-3 mb-3">
+  {% if a.status == 'Submitted' %}
+    {{ action('panel_volunteering_review', 'Rozpocznij kontakt', 'message', 'Wiadomość do wolontariusza (opcjonalnie)', 'btn-primary', false) }}
+  {% endif %}
+  {% if a.status in ('Submitted', 'InContact') %}
+    {{ action('panel_volunteering_accept', 'Zaakceptuj', 'instructions', 'Instrukcje dalszego postępowania (wymagane)', 'btn-success') }}
+    {{ action('panel_volunteering_reject', 'Odrzuć', 'reason', 'Powód odrzucenia (wymagany)', 'btn-danger') }}
+  {% endif %}
+  {{ action('panel_volunteering_message', 'Wyślij wiadomość', 'message', 'Treść wiadomości', 'btn-outline-primary') }}
+  {% if a.status == 'Accepted' %}
+    {{ action('panel_volunteering_end', 'Zakończ współpracę', 'reason', 'Powód zakończenia (wymagany)', 'btn-warning') }}
+  {% endif %}
+</div>
+<p class="small text-secondary">{{ acceptance_note }}</p>
+{% endif %}
+{% endblock %}

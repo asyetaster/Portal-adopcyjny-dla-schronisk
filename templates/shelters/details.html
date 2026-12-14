@@ -35,7 +35,13 @@
 {% else %}
   <p>Ta placówka nie ma obecnie opublikowanych kart zwierząt.</p>
 {% endif %}
-{# Sekcje: wolontariat (M6), spacery (M7). #}
+{% if volunteering and volunteering.recruitment_open %}
+<h2>Wolontariat</h2>
+<p><span class="tag ok">Nabór otwarty</span></p>
+<p>{{ volunteering.description }}</p>
+<p><a class="btn" href="{{ url_for('volunteering_offer', shelter_id=shelter.id) }}">Zobacz ofertę wolontariatu</a></p>
+{% endif %}
+{# Sekcje: spacery (M7). #}
 
 <h2>Kontakt</h2>
 <p>

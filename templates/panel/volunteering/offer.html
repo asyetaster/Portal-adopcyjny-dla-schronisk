@@ -1,0 +1,80 @@
+{% extends "panel/base.html" %}
+{% block title %}Wolontariat{% endblock %}
+
+{% block content %}
+{% set sid = g.shelter['id'] %}
+{% set o = offer or {} %}
+{% set readonly = g.shelter['status'] == 'Blocked' %}
+<h1 class="h4 mb-3">Wolontariat</h1>
+{% set vtab = 'offer' %}{% include "panel/volunteering/_tabs.html" %}
+
+{% if g.shelter['status'] in ('Pending', 'Rejected') %}
+  <div class="alert alert-info">Ofertę możesz przygotować już teraz, ale nabór otworzysz dopiero po zatwierdzeniu placówki.</div>
+{% endif %}
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6 mb-3">Stan naboru</h2>
+  {% if o.recruitment_open %}
+    <p><span class="badge text-bg-success">Nabór otwarty</span>
+       <span class="small text-secondary">od {{ o.recruitment_changed_at }} (UTC)</span></p>
+    <form method="post" action="{{ url_for('panel_volunteering_close', shelter_id=sid) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-2">
+        <label for="close_reason" class="form-label">Powód zamknięcia (opcjonalnie)</label>
+        <input type="text" id="close_reason" name="reason" class="form-control" maxlength="1000" {% if readonly %}disabled{% endif %}>
+      </div>
+      <button type="submit" class="btn btn-warning" {% if readonly %}disabled{% endif %}>Zamknij nabór</button>
+      <div class="form-text mt-2">Istniejące zgłoszenia zostają bez zmian.</div>
+    </form>
+  {% else %}
+    <p><span class="badge text-bg-secondary">Nabór zamknięty</span></p>
+    <form method="post" action="{{ url_for('panel_volunteering_open', shelter_id=sid) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-success" {% if readonly %}disabled{% endif %}>Otwórz nabór</button>
+    </form>
+  {% endif %}
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6 mb-3">Oferta wolontariatu</h2>
+  <form method="post" action="{{ url_for('panel_volunteering_offer_update', shelter_id=sid) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset {% if readonly %}disabled{% endif %}>
+      <div class="row g-3">
+        <div class="col-12">
+          <label for="description" class="form-label">Opis oferty *</label>
+          <textarea id="description" name="description" class="form-control" rows="3" maxlength="5000" required>{{ o.description or '' }}</textarea>
+        </div>
+        <div class="col-12">
+          <label for="forms_of_help" class="form-label">Formy pomocy</label>
+          <input type="text" id="forms_of_help" name="forms_of_help" class="form-control" maxlength="2000"
+                 value="{{ o.forms|join(', ') if o.forms else '' }}">
+          <div class="form-text">Oddziel przecinkami, np. spacery z psami, karmienie, pomoc przy zdjęciach.</div>
+        </div>
+        <div class="col-md-6">
+          <label for="requirements" class="form-label">Wymagania</label>
+          <textarea id="requirements" name="requirements" class="form-control" rows="4" maxlength="5000">{{ o.requirements or '' }}</textarea>
+          <div class="form-text">Każde w nowym wierszu.</div>
+        </div>
+        <div class="col-md-6">
+          <label for="age_rules" class="form-label">Zasady dotyczące wieku</label>
+          <textarea id="age_rules" name="age_rules" class="form-control" rows="4" maxlength="5000">{{ o.age_rules or '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label for="onboarding_info" class="form-label">Wdrożenie i dalsze kroki</label>
+          <textarea id="onboarding_info" name="onboarding_info" class="form-control" rows="3" maxlength="5000">{{ o.onboarding_info or '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label for="contact_info" class="form-label">Dane kontaktowe</label>
+          <textarea id="contact_info" name="contact_info" class="form-control" rows="3" maxlength="5000">{{ o.contact_info or '' }}</textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary mt-3">Zapisz ofertę</button>
+    </fieldset>
+  </form>
+</div></div>
+
+{% if offer and g.shelter['status'] == 'Approved' %}
+  <p><a href="{{ url_for('volunteering_offer', shelter_id=sid) }}">Zobacz ofertę publicznie →</a></p>
+{% endif %}
+{% endblock %}

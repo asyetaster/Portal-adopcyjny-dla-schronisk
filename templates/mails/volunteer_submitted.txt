@@ -1,0 +1,11 @@
+Dzień dobry,
+
+w placówce „{{ shelter_name }}” pojawiło się nowe zgłoszenie wolontariackie.
+
+Osoba zgłaszająca się: {{ applicant_name }} ({{ applicant_email }})
+Formy pomocy: {{ forms|join(", ") if forms else "—" }}
+Dostępność: {{ availability }}
+
+Obsłuż zgłoszenie w panelu placówki, w zakładce „Wolontariat”.
+
+Zespół Portalu adopcyjnego

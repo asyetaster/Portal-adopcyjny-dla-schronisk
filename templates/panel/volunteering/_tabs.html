@@ -1,0 +1,7 @@
+{# Zakładki modułu wolontariatu w panelu. Użycie: {% set vtab = 'offer' %}{% include "panel/volunteering/_tabs.html" %} #}
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {{ 'active' if vtab == 'offer' else '' }}"
+     href="{{ url_for('panel_volunteering_offer', shelter_id=g.shelter['id']) }}">Oferta i nabór</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if vtab == 'applications' else '' }}"
+     href="{{ url_for('panel_volunteering_list', shelter_id=g.shelter['id']) }}">Zgłoszenia</a></li>
+</ul>
