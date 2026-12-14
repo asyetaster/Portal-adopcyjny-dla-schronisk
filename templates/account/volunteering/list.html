@@ -22,7 +22,7 @@
 {% if applications %}
 <div class="table-scroll">
 <table class="data-table">
-  <thead><tr><th>Wysłano (UTC)</th><th>Placówka</th><th>Formy pomocy</th><th>Status</th></tr></thead>
+  <thead><tr><th>Wysłano (UTC)</th><th>Placówka</th><th>Formy pomocy</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for a in applications %}
     <tr>
@@ -30,6 +30,7 @@
       <td><a href="{{ url_for('shelter_details', shelter_id=a.shelter_id) }}">{{ a.shelter_name }}</a></td>
       <td>{{ a.forms|join(", ") if a.forms else "—" }}</td>
       <td>{{ a.status|label("volunteering") }}</td>
+      <td><a class="btn" href="{{ url_for('account_volunteering_details', application_id=a.id) }}">Szczegóły →</a></td>
     </tr>
   {% endfor %}
   </tbody>
