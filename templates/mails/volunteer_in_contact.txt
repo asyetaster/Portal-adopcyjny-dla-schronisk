@@ -1,0 +1,8 @@
+Dzień dobry {{ name }},
+
+placówka „{{ shelter_name }}” rozpoczęła obsługę Twojego zgłoszenia wolontariackiego (status: w kontakcie).
+{% if message %}
+Wiadomość od placówki:
+{{ message }}
+{% endif %}
+Zespół Portalu adopcyjnego

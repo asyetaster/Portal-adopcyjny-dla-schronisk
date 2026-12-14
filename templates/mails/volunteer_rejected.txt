@@ -1,0 +1,9 @@
+Dzień dobry {{ name }},
+
+placówka „{{ shelter_name }}” nie przyjęła Twojego zgłoszenia wolontariackiego.
+
+Powód: {{ reason }}
+
+Możesz wysłać nowe zgłoszenie, jeśli nabór jest otwarty.
+
+Zespół Portalu adopcyjnego

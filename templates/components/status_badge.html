@@ -13,6 +13,11 @@
   'AdoptionInProgress': 'text-bg-info',
   'Adopted': 'text-bg-primary',
   'Withdrawn': 'text-bg-dark',
+  'Submitted': 'text-bg-warning',
+  'InContact': 'text-bg-info',
+  'Accepted': 'text-bg-success',
+  'Rejected': 'text-bg-danger',
+  'Ended': 'text-bg-secondary',
 } -%}
 <span class="badge {{ classes.get(value, 'text-bg-secondary') }}">{{ value|label(kind) }}</span>
 {%- endmacro %}

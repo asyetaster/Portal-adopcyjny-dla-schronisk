@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Wolontariat: {{ offer.shelter_name }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('shelter_details', shelter_id=offer.shelter_id) }}">← {{ offer.shelter_name }}</a></p>
+<h1>Wolontariat: {{ offer.shelter_name }}</h1>
+<p>{{ offer.description }}</p>
+
+<p>
+  {% if offer.recruitment_open %}<span class="tag ok">Nabór otwarty</span>{% else %}<span class="tag warn">Nabór zamknięty</span>{% endif %}
+</p>
+
+{% if active_application %}
+  <p class="alert alert-success">
+    Masz aktywne zgłoszenie do tej placówki ({{ active_application.status|label("volunteering")|lower }}).
+    <a href="{{ url_for('account_volunteering_details', application_id=active_application.id) }}">Zobacz zgłoszenie</a>
+  </p>
+{% elif offer.recruitment_open %}
+  <p><a class="btn" href="{{ url_for('volunteering_apply_form', shelter_id=offer.shelter_id) }}">
+    {{ 'Zgłoś się do wolontariatu' if g.user else 'Zaloguj się i zgłoś się' }}</a></p>
+  <p class="hint">Zgłoszenie wymaga konta, ale nie wymaga profilu adopcyjnego. Przed wysłaniem zobaczysz, jakie dane trafią do placówki.</p>
+{% else %}
+  <p class="hint">Nabór jest teraz zamknięty. Wcześniej wysłane zgłoszenia są nadal obsługiwane.</p>
+{% endif %}
+
+{% if offer.forms %}
+<h2>W czym możesz pomóc</h2>
+<ul>{% for f in offer.forms %}<li>{{ f }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if offer.requirement_lines %}
+<h2>Wymagania</h2>
+<ul>{% for line in offer.requirement_lines %}<li>{{ line }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if offer.age_rules %}
+<h2>Wiek</h2>
+<p>{{ offer.age_rules }}</p>
+<p class="hint">W formularzu potwierdzasz oświadczeniem, że spełniasz wymagania wieku. Nie zbieramy pełnej daty urodzenia.</p>
+{% endif %}
+
+{% if offer.onboarding_info %}
+<h2>Wdrożenie i dalsze kroki</h2>
+<p>{{ offer.onboarding_info }}</p>
+{% endif %}
+<p class="hint">Akceptacja w portalu oznacza pozytywną obsługę zgłoszenia. Nie zastępuje formalności, wdrożenia ani szkolenia wymaganych przez placówkę.</p>
+
+<h2>Statusy zgłoszenia</h2>
+<div class="table-scroll">
+<table class="data-table">
+  <thead><tr><th>Status</th><th>Znaczenie</th></tr></thead>
+  <tbody>
+    <tr><td>{{ "Submitted"|label("volunteering") }}</td><td>Placówka otrzymała zgłoszenie.</td></tr>
+    <tr><td>{{ "InContact"|label("volunteering") }}</td><td>Pracownik się z Tobą kontaktuje.</td></tr>
+    <tr><td>{{ "Accepted"|label("volunteering") }}</td><td>Zgłoszenie obsłużono pozytywnie.</td></tr>
+    <tr><td>{{ "Rejected"|label("volunteering") }}</td><td>Placówka nie przyjęła zgłoszenia. Możesz wysłać nowe.</td></tr>
+    <tr><td>{{ "Withdrawn"|label("volunteering") }}</td><td>Możesz wycofać aktywne zgłoszenie, a potem wysłać nowe.</td></tr>
+    <tr><td>{{ "Ended"|label("volunteering") }}</td><td>Placówka zakończyła współpracę.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Kontakt</h2>
+<p>{{ offer.contact_info or offer.shelter_email }}</p>
+<p class="hint">Jedno aktywne zgłoszenie na placówkę. Wpłata nie daje pierwszeństwa. Lista wolontariuszy i ich dostępność nie są publiczne.</p>
+{% endblock %}

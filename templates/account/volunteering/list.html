@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "components/pagination.html" import pagination as pagination_nav %}
+{% block title %}Mój wolontariat{% endblock %}
+
+{% block content %}
+<h1>Moje zgłoszenia wolontariackie</h1>
+<p class="hint">Widzisz tylko własne zgłoszenia.</p>
+
+<form method="get" action="{{ url_for('account_volunteering_list') }}" class="filters">
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status" onchange="this.form.submit()">
+      <option value="">Wszystkie</option>
+      {% for value in ('Submitted', 'InContact', 'Accepted', 'Rejected', 'Withdrawn', 'Ended') %}
+        <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ value|label("volunteering") }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <noscript><button type="submit" class="btn">Filtruj</button></noscript>
+</form>
+
+{% if applications %}
+<div class="table-scroll">
+<table class="data-table">
+  <thead><tr><th>Wysłano (UTC)</th><th>Placówka</th><th>Formy pomocy</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for a in applications %}
+    <tr>
+      <td><a href="{{ url_for('account_volunteering_details', application_id=a.id) }}">{{ a.submitted_at[:16]|replace('T', ' ') }}</a></td>
+      <td><a href="{{ url_for('shelter_details', shelter_id=a.shelter_id) }}">{{ a.shelter_name }}</a></td>
+      <td>{{ a.forms|join(", ") if a.forms else "—" }}</td>
+      <td>{{ a.status|label("volunteering") }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pagination_nav(pagination, "account_volunteering_list", status=status or None) }}
+{% else %}
+  <p class="empty">Nie masz jeszcze zgłoszeń wolontariackich.</p>
+  <p><a href="{{ url_for('shelter_list') }}">Znajdź schronisko</a> z otwartym naborem.</p>
+{% endif %}
+{% endblock %}

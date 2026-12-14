@@ -1,0 +1,7 @@
+Dzień dobry {{ name }},
+
+placówka „{{ shelter_name }}” zakończyła współpracę wolontariacką.
+
+Powód: {{ reason }}
+
+Zespół Portalu adopcyjnego

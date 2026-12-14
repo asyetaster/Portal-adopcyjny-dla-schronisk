@@ -6,6 +6,7 @@ from operations.donation.GetShelterDonationStatisticsQuery import (
     GetShelterDonationStatisticsQuery,
 )
 from operations.shelter.GetShelterProfileQuery import GetShelterProfileQuery
+from operations.volunteering.GetShelterVolunteeringOfferQuery import GetShelterVolunteeringOfferQuery
 from web import page
 
 ANIMALS_ON_PROFILE = 8
@@ -20,6 +21,7 @@ def register(app: Flask) -> None:
         search_animals: SearchAnimalsQuery,
         get_donation_options: GetDonationOptionsQuery,
         get_donation_stats: GetShelterDonationStatisticsQuery,
+        get_volunteering_offer: GetShelterVolunteeringOfferQuery,
     ):
         shelter = get_profile.execute(shelter_id)
         if shelter is None:
@@ -32,4 +34,5 @@ def register(app: Flask) -> None:
             "animals_total": animals["pagination"]["total"],
             "donation_options": get_donation_options.execute(shelter_id),
             "donation_stats": get_donation_stats.execute(shelter_id),
+            "volunteering": get_volunteering_offer.execute(shelter_id),
         }

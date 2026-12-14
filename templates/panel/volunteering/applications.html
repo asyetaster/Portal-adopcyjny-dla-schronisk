@@ -1,0 +1,49 @@
+{% extends "panel/base.html" %}
+{% from "_pagination.html" import pagination as pagination_nav %}
+{% from "components/status_badge.html" import status_badge %}
+{% block title %}Zgłoszenia wolontariackie{% endblock %}
+
+{% block content %}
+{% set sid = g.shelter['id'] %}
+<h1 class="h4 mb-3">Wolontariat</h1>
+{% set vtab = 'applications' %}{% include "panel/volunteering/_tabs.html" %}
+
+<form method="get" action="{{ url_for('panel_volunteering_list', shelter_id=sid) }}" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select name="status" class="form-select" aria-label="Status">
+      <option value="">Wszystkie statusy</option>
+      {% for value, name in status_labels.items() %}
+        <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search me-1"></i> Filtruj</button>
+  </div>
+  {% if new_count %}<div class="col-auto d-flex align-items-center"><span class="badge text-bg-warning">Nowych: {{ new_count }}</span></div>{% endif %}
+</form>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Wysłano (UTC)</th><th>Osoba</th><th>Formy pomocy</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for a in applications %}
+        <tr>
+          <td>{{ a.submitted_at[:16]|replace('T', ' ') }}</td>
+          <td class="fw-semibold">{{ a.contact_name }}<div class="small text-secondary fw-normal">{{ a.contact_email }}</div></td>
+          <td>{{ a.forms|join(", ") if a.forms else "—" }}</td>
+          <td>{{ status_badge(a.status, "volunteering") }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary"
+              href="{{ url_for('panel_volunteering_details', shelter_id=sid, application_id=a.id) }}">Obsłuż</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">Brak zgłoszeń.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination, "panel_volunteering_list", shelter_id=sid, status=status or None) }}
+</div></div>
+<p class="small text-secondary mt-2">Lista wolontariuszy i ich dostępność nie są publiczne.</p>
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Historia zdarzeń zgłoszenia (wolontariat M6, później adopcje M5).
+
+   Użycie:
+     {% from "components/timeline.html" import timeline %}
+     {{ timeline(application.events, "volunteering") }}
+
+   `events` — lista słowników: type (StatusChange / Message), to_status, message,
+   created_at, author_name (None = system). `kind` — grupa z labels.py dla statusów. #}
+{% macro timeline(events, kind) %}
+<ol class="timeline">
+  {% for e in events %}
+  <li>
+    <strong>{% if e.type == 'Message' %}Wiadomość od placówki{% else %}{{ e.to_status|label(kind) }}{% endif %}</strong>
+    <span class="meta">{{ e.created_at[:16]|replace('T', ' ') }} (UTC) · {{ e.author_name or "system" }}</span>
+    {% if e.message %}<p>{{ e.message }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

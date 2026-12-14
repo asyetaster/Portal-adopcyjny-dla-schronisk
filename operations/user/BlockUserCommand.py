@@ -2,6 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
+from operations.volunteering import ACTIVE_STATUSES, change_status
 
 
 class BlockUserCommand:
@@ -11,8 +12,9 @@ class BlockUserCommand:
     def execute(self, *, actor_id: int, user_id: int, reason: str) -> None:
         """Blokuje aktywne konto (BR-048: powód jest wymagany).
 
-        Na razie zmienia tylko ``users``. Zamykanie zgłoszeń użytkownika (R4)
-        dochodzi w M5, M6 i M7.
+        Zmienia ``users`` i zamyka aktywne zgłoszenia wolontariackie osoby (R4, M6;
+        status ``Withdrawn``, wpis w historii bez maila). Zgłoszenia adopcyjne
+        i na spacery dojdą w M5 i M7.
         """
         reason = reason.strip()
         if not reason:
@@ -44,3 +46,17 @@ class BlockUserCommand:
             """),
             {"id": user_id, "reason": reason, "actor_id": actor_id},
         )
+
+        active = self.connection.execute(
+            text(f"""
+                SELECT * FROM volunteer_applications
+                WHERE applicant_id = :id
+                  AND status IN ({", ".join(f"'{s}'" for s in ACTIVE_STATUSES)})
+            """),
+            {"id": user_id},
+        ).mappings().all()
+        for application in active:
+            change_status(
+                self.connection, dict(application), to_status="Withdrawn", author_id=actor_id,
+                message="Zgłoszenie zamknięte w związku z zablokowaniem konta.",
+            )

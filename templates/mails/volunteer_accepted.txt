@@ -1,0 +1,10 @@
+Dzień dobry {{ name }},
+
+placówka „{{ shelter_name }}” zaakceptowała Twoje zgłoszenie wolontariackie.
+
+Dalsze kroki:
+{{ instructions }}
+
+{{ note }}
+
+Zespół Portalu adopcyjnego

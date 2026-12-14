@@ -1,0 +1,7 @@
+Dzień dobry,
+
+{{ applicant_name }} wycofał(a) zgłoszenie wolontariackie do placówki „{{ shelter_name }}”.
+{% if reason %}
+Powód: {{ reason }}
+{% endif %}
+Zespół Portalu adopcyjnego

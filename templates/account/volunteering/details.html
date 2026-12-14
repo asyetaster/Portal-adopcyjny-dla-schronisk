@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "components/timeline.html" import timeline %}
+{% block title %}Zgłoszenie wolontariackie{% endblock %}
+
+{% block content %}
+{% set a = application %}
+<p><a href="{{ url_for('account_volunteering_list') }}">← Mój wolontariat</a></p>
+<h1>Zgłoszenie: {{ a.shelter_name }}</h1>
+<p><strong>{{ a.status|label("volunteering") }}</strong>
+  {% if a.shelter_status == 'Approved' %} · <a href="{{ url_for('volunteering_offer', shelter_id=a.shelter_id) }}">oferta placówki</a>{% endif %}</p>
+
+{% if a.status == 'Accepted' %}
+  <div class="alert alert-success">
+    <strong>Instrukcje od placówki</strong>
+    <p style="white-space:pre-wrap">{{ a.instructions }}</p>
+    <span class="hint">{{ acceptance_note }}</span>
+  </div>
+{% endif %}
+
+<h2>Twoje zgłoszenie</h2>
+<dl class="facts">
+  <dt>Imię i nazwisko</dt><dd>{{ a.contact_name }}</dd>
+  <dt>E-mail</dt><dd>{{ a.contact_email }}</dd>
+  {% if a.contact_phone %}<dt>Telefon</dt><dd>{{ a.contact_phone }}</dd>{% endif %}
+  <dt>Formy pomocy</dt><dd>{{ a.forms|join(", ") if a.forms else "—" }}</dd>
+  <dt>Dostępność</dt><dd>{{ a.availability }}</dd>
+  <dt>Doświadczenie</dt><dd>{{ a.experience or "—" }}</dd>
+  <dt>Wiadomość</dt><dd>{{ a.message or "—" }}</dd>
+  <dt>Oświadczenia</dt><dd>zapoznanie z zasadami placówki, wymagania wieku</dd>
+</dl>
+
+<h2>Historia</h2>
+{{ timeline(a.events, "volunteering") }}
+
+{% if a.is_active %}
+<h2>Wycofaj zgłoszenie</h2>
+<form method="post" action="{{ url_for('account_volunteering_withdraw', application_id=a.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="reason">Powód (opcjonalnie)</label>
+    <input type="text" id="reason" name="reason" maxlength="1000">
+  </div>
+  <button type="submit" class="btn ghost">Wycofaj zgłoszenie</button>
+</form>
+{% else %}
+  <p class="hint">Zgłoszenie jest zamknięte. Możesz wysłać nowe, jeśli nabór jest otwarty.</p>
+{% endif %}
+{% endblock %}
