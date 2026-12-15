@@ -152,7 +152,7 @@
            Załóż konto, uzupełnij profil adopcyjny, a podpowiemy, które zwierzaki najlepiej pasują do Twojego stylu życia.</p>
         <div class="actions">
           {% if g.user %}
-            <a class="btn white" href="{{ url_for('favorites_list') }}">Moje ulubione</a>
+            <a class="btn white" href="{{ url_for('animal_list', favorites_only=1) }}">Moje ulubione</a>
           {% else %}
             <a class="btn white" href="{{ url_for('register_form') }}">Załóż konto</a>
           {% endif %}
