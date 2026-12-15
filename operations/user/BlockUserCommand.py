@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event, reopen_animal_after_application_closed
+from operations.common import now_utc, record_event, reopen_animal_after_application_closed, queue_adoption_status_mail
 
 
 class BlockUserCommand:
@@ -34,15 +34,24 @@ class BlockUserCommand:
         # Zamknij aktywne zgłoszenia adopcyjne użytkownika (R4)
         apps = self.connection.execute(
             text("""
-                SELECT id, status FROM adoption_applications
-                WHERE applicant_id = :user_id
-                AND status IN ('Submitted', 'InContact')
+                SELECT
+                    a.id AS application_id, a.status, a.shelter_id,
+                    a.contact_name, a.contact_email,
+                    u.first_name AS applicant_first_name,
+                    an.name AS animal_name, s.name AS shelter_name,
+                    s.contact_email AS shelter_email
+                FROM adoption_applications a
+                JOIN animals an ON an.id = a.animal_id
+                JOIN shelters s ON s.id = a.shelter_id
+                LEFT JOIN users u ON u.id = a.applicant_id
+                WHERE a.applicant_id = :user_id
+                AND a.status IN ('Submitted', 'InContact')
             """),
             {"user_id": user_id},
         ).mappings().all()
 
         for app in apps:
-            app_id = app["id"]
+            app_id = app["application_id"]
             self.connection.execute(
                 text("""
                     UPDATE adoption_applications
@@ -66,6 +75,12 @@ class BlockUserCommand:
                 "ClosedWithoutAdoption",
                 message,
                 None,  # system
+            )
+            mail_reason = "Zamknięcie nastąpiło w związku z blokadą konta."
+            if reopened:
+                mail_reason += " Zwierzę wróciło do statusu „Do adopcji”."
+            queue_adoption_status_mail(
+                app, status="ClosedWithoutAdoption", reason=mail_reason
             )
 
         self.connection.execute(

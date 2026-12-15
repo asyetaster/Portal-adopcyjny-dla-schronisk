@@ -101,6 +101,24 @@
   </div>
 </div>
 
+{# Komunikacja z kandydatem #}
+{% if application.status in ('Submitted', 'InContact') %}
+<div class="card mt-3">
+  <div class="card-body">
+    <h2 class="h6 card-title">Wyślij wiadomość do kandydata</h2>
+    <form method="post" action="{{ url_for('panel_adoption_application_message', shelter_id=g.shelter.id, application_id=application.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group mb-2">
+        <label for="panel_message">Wiadomość</label>
+        <textarea id="panel_message" name="message" rows="3" class="form-control" required placeholder="Napisz wiadomość do kandydata..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-outline-primary">Wyślij wiadomość</button>
+      <div class="form-text mt-2">Kandydat otrzyma e-mail tylko z powiadomieniem i linkiem. Treść będzie dostępna po zalogowaniu w historii zgłoszenia.</div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 {# Akcje panelu #}
 {% if application.status == 'Submitted' %}
 <div class="card mt-3">

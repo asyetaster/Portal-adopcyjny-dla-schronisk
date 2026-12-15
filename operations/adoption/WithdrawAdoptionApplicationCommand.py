@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event, reopen_animal_after_application_closed
+from operations.common import now_utc, record_event, reopen_animal_after_application_closed, queue_adoption_status_mail
 
 
 class WithdrawAdoptionApplicationCommand:
@@ -19,9 +19,17 @@ class WithdrawAdoptionApplicationCommand:
         # Pobierz zgłoszenie i sprawdź uprawnienia
         row = self.connection.execute(
             text("""
-                SELECT id, status, applicant_id, shelter_id
-                FROM adoption_applications
-                WHERE id = :application_id
+                SELECT
+                    a.id AS application_id, a.status, a.applicant_id, a.shelter_id,
+                    a.contact_name, a.contact_email,
+                    u.first_name AS applicant_first_name,
+                    an.name AS animal_name, s.name AS shelter_name,
+                    s.contact_email AS shelter_email
+                FROM adoption_applications a
+                JOIN animals an ON an.id = a.animal_id
+                JOIN shelters s ON s.id = a.shelter_id
+                LEFT JOIN users u ON u.id = a.applicant_id
+                WHERE a.id = :application_id
             """),
             {"application_id": application_id},
         ).mappings().first()
@@ -72,4 +80,5 @@ class WithdrawAdoptionApplicationCommand:
             user_id,
         )
 
-        # Placeholder na mail - queue_mail() 
+        # Mail do placówki o wycofaniu zgłoszenia (bez ankiety kandydata).
+        queue_adoption_status_mail(row, audience="shelter", status="Withdrawn")

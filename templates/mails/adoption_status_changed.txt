@@ -1,0 +1,9 @@
+Dzień dobry{% if first_name %} {{ first_name }}{% endif %},
+
+zgłoszenie adopcyjne nr {{ application_id }} dotyczące zwierzęcia „{{ animal_name }}” w placówce „{{ shelter_name }}” ma nowy status: {{ status_label }}.
+{% if reason %}
+Informacja: {{ reason }}
+{% endif %}
+Szczegóły znajdziesz po zalogowaniu: {{ application_path }}
+
+Zespół Portalu adopcyjnego

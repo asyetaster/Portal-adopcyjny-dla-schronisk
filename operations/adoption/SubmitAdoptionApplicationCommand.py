@@ -8,7 +8,7 @@ from operations.errors import BusinessRuleError, NotFoundError
 from operations.adoption.GetMyAdoptionConditionsQuery import GetMyAdoptionConditionsQuery
 from operations.adoption.EvaluateAnimalCompatibilityQuery import EvaluateAnimalCompatibilityQuery
 from operations.animal.GetAnimalProfileQuery import GetAnimalProfileQuery
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, queue_adoption_mail
 from operations.adoption.matching import RULES_VERSION
 
 
@@ -115,6 +115,32 @@ class SubmitAdoptionApplicationCommand:
             user_id,
         )
 
-        # Placeholder na maile - queue_mail() 
+        # Maile do kandydata i placówki - bez ankiety/profilu i bez treści
+        # wiadomości kandydata (BR-043); szczegóły są w panelu po zalogowaniu.
+        mail_row = {
+            "application_id": application_id,
+            "shelter_id": animal["shelter_id"],
+            "contact_name": contact_name,
+            "contact_email": contact_email,
+            "applicant_first_name": "",
+            "animal_name": animal["name"],
+            "shelter_name": animal["shelter_name"],
+            "shelter_email": animal["contact_email"],
+        }
+        queue_adoption_mail(
+            contact_email,
+            f"Zgłoszenie adopcyjne zwierzęcia „{animal['name']}” zostało wysłane",
+            "adoption_submitted_candidate.txt",
+            mail_row,
+            status="Submitted",
+        )
+        queue_adoption_mail(
+            animal["contact_email"],
+            f"Nowe zgłoszenie adopcyjne: {animal['name']} – {animal['shelter_name']}",
+            "adoption_submitted_shelter.txt",
+            mail_row,
+            audience="shelter",
+            status="Submitted",
+        )
 
         return application_id

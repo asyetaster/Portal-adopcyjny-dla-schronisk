@@ -1,0 +1,7 @@
+Dzień dobry {{ first_name }},
+
+w sprawie Twojego zgłoszenia adopcyjnego nr {{ application_id }} dotyczącego zwierzęcia „{{ animal_name }}” pojawiła się nowa wiadomość od placówki „{{ shelter_name }}”.
+
+Treść wiadomości jest dostępna po zalogowaniu: {{ application_path }}
+
+Zespół Portalu adopcyjnego

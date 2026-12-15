@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, queue_adoption_message_mail, queue_adoption_status_mail
 
 
 class StartAnimalAdoptionProcessCommand:
@@ -24,7 +24,7 @@ class StartAnimalAdoptionProcessCommand:
         # Pobierz zwierzę i sprawdź uprawnienia
         row = self.connection.execute(
             text("""
-                SELECT id, shelter_id, status, adoption_type, adoption_application_id
+                SELECT id, name, shelter_id, status, adoption_type, adoption_application_id
                 FROM animals
                 WHERE id = :animal_id
             """),
@@ -42,9 +42,17 @@ class StartAnimalAdoptionProcessCommand:
         if application_id > 0:
             app = self.connection.execute(
                 text("""
-                    SELECT id, animal_id, shelter_id, status
-                    FROM adoption_applications
-                    WHERE id = :application_id
+                    SELECT
+                        a.id AS application_id, a.animal_id, a.shelter_id, a.status,
+                        a.contact_name, a.contact_email,
+                        u.first_name AS applicant_first_name,
+                        an.name AS animal_name, s.name AS shelter_name,
+                        s.contact_email AS shelter_email
+                    FROM adoption_applications a
+                    JOIN animals an ON an.id = a.animal_id
+                    JOIN shelters s ON s.id = a.shelter_id
+                    LEFT JOIN users u ON u.id = a.applicant_id
+                    WHERE a.id = :application_id
                 """),
                 {"application_id": application_id},
             ).mappings().first()
@@ -57,6 +65,7 @@ class StartAnimalAdoptionProcessCommand:
                 raise BusinessRuleError("Zgłoszenie nie należy do tej placówki.")
             if app["status"] not in ("Submitted", "InContact"):
                 raise BusinessRuleError("Nie można rozpocząć procesu z tego zgłoszenia.")
+            selected_app = app
 
         # Zmień status zwierzęcia na AdoptionInProgress
         # adoption_type ustawiamy dopiero przy CompleteAnimalAdoptionCommand (CONSTRAINT)
@@ -80,16 +89,25 @@ class StartAnimalAdoptionProcessCommand:
         # portal) zostaje otwarte w statusie InContact.
         other_apps = self.connection.execute(
             text("""
-                SELECT id, status FROM adoption_applications
-                WHERE animal_id = :animal_id
-                AND id != :application_id
-                AND status IN ('Submitted', 'InContact')
+                SELECT
+                    a.id AS application_id, a.status, a.shelter_id,
+                    a.contact_name, a.contact_email,
+                    u.first_name AS applicant_first_name,
+                    an.name AS animal_name, s.name AS shelter_name,
+                    s.contact_email AS shelter_email
+                FROM adoption_applications a
+                JOIN animals an ON an.id = a.animal_id
+                JOIN shelters s ON s.id = a.shelter_id
+                LEFT JOIN users u ON u.id = a.applicant_id
+                WHERE a.animal_id = :animal_id
+                AND a.id != :application_id
+                AND a.status IN ('Submitted', 'InContact')
             """),
             {"animal_id": animal_id, "application_id": application_id},
         ).mappings().all()
 
         for app in other_apps:
-            app_id = app["id"]
+            app_id = app["application_id"]
             self.connection.execute(
                 text("""
                     UPDATE adoption_applications
@@ -100,6 +118,11 @@ class StartAnimalAdoptionProcessCommand:
                 """),
                 {"app_id": app_id, "closed_at": now_utc(), "updated_at": now_utc()},
             )
+            close_reason = (
+                "Rozpoczęto proces adopcyjny z innym kandydatem"
+                if application_id > 0
+                else "Rozpoczęto proces adopcyjny poza portalem"
+            )
             record_event(
                 self.connection,
                 "adoption_application_events",
@@ -107,12 +130,11 @@ class StartAnimalAdoptionProcessCommand:
                 "StatusChange",
                 app["status"],
                 "ClosedWithoutAdoption",
-                (
-                    "Rozpoczęto proces adopcyjny z innym kandydatem"
-                    if application_id > 0
-                    else "Rozpoczęto proces adopcyjny poza portalem"
-                ),
+                close_reason,
                 None,  # system
+            )
+            queue_adoption_status_mail(
+                app, status="ClosedWithoutAdoption", reason=close_reason
             )
 
         # Zdarzenie dla wybranego zgłoszenia. Status zgłoszenia pozostaje
@@ -146,6 +168,7 @@ class StartAnimalAdoptionProcessCommand:
                     "Rozpoczęto proces adopcyjny — zwierzę jest teraz oznaczone jako „W trakcie adopcji”.",
                     actor_id,
                 )
+                queue_adoption_status_mail(selected_app, status="InContact")
             else:
                 record_event(
                     self.connection,
@@ -157,5 +180,6 @@ class StartAnimalAdoptionProcessCommand:
                     "Rozpoczęto proces adopcyjny — zwierzę jest teraz oznaczone jako „W trakcie adopcji”.",
                     actor_id,
                 )
+                queue_adoption_message_mail(selected_app)
 
-        # Placeholder na maile - queue_mail()
+        # Maile są kolejkowane przy zmianach statusów powyżej.

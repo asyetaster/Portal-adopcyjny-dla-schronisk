@@ -9,6 +9,14 @@ def read_review_form() -> dict:
     return {"message": message}
 
 
+def read_message_form() -> dict:
+    """Pola z formularza wiadomości do kandydata."""
+    message = request.form.get("message", "").strip()
+    if not message:
+        abort(400, description="Wiadomość nie może być pusta.")
+    return {"message": message}
+
+
 def read_close_form() -> dict:
     """Pola z formularza zamknięcia bez adopcji."""
     reason = request.form.get("reason", "").strip()

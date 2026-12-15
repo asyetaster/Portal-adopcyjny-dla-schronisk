@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, queue_adoption_message_mail, queue_adoption_status_mail
 
 
 class ReopenAnimalForAdoptionCommand:
@@ -56,11 +56,23 @@ class ReopenAnimalForAdoptionCommand:
         # Jeśli było zgłoszenie, przywróć je do InContact
         if row["adoption_application_id"]:
             app_id = row["adoption_application_id"]
-            # Pobierz obecny status aplikacji
-            current_app_status = self.connection.execute(
-                text("SELECT status FROM adoption_applications WHERE id = :id"),
+            app_row = self.connection.execute(
+                text("""
+                    SELECT
+                        a.id AS application_id, a.status, a.shelter_id,
+                        a.contact_name, a.contact_email,
+                        u.first_name AS applicant_first_name,
+                        an.name AS animal_name, s.name AS shelter_name,
+                        s.contact_email AS shelter_email
+                    FROM adoption_applications a
+                    JOIN animals an ON an.id = a.animal_id
+                    JOIN shelters s ON s.id = a.shelter_id
+                    LEFT JOIN users u ON u.id = a.applicant_id
+                    WHERE a.id = :id
+                """),
                 {"id": app_id},
-            ).scalar_one()
+            ).mappings().one()
+            current_app_status = app_row["status"]
 
             self.connection.execute(
                 text("""
@@ -87,6 +99,7 @@ class ReopenAnimalForAdoptionCommand:
                     message,
                     actor_id,
                 )
+                queue_adoption_status_mail(app_row, status="InContact")
             else:
                 record_event(
                     self.connection,
@@ -98,5 +111,6 @@ class ReopenAnimalForAdoptionCommand:
                     message,
                     actor_id,
                 )
+                queue_adoption_message_mail(app_row)
 
-        # Placeholder na maile - queue_mail() 
+        # Mail do kandydata jest kolejkowany przy wpisie dla wybranego zgłoszenia.

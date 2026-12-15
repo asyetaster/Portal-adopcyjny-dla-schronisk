@@ -1,0 +1,8 @@
+Dzień dobry,
+
+do placówki „{{ shelter_name }}” wpłynęło nowe zgłoszenie adopcyjne dotyczące zwierzęcia „{{ animal_name }}”.
+
+Numer zgłoszenia: {{ application_id }}
+Szczegóły, w tym dane kontaktowe kandydata, są dostępne po zalogowaniu w panelu placówki: {{ application_path }}
+
+Zespół Portalu adopcyjnego

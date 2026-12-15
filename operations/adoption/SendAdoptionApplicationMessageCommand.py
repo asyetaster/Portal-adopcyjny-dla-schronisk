@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, queue_adoption_message_mail
 
 
 class SendAdoptionApplicationMessageCommand:
@@ -24,9 +24,17 @@ class SendAdoptionApplicationMessageCommand:
         # Pobierz zgłoszenie i sprawdź uprawnienia
         row = self.connection.execute(
             text("""
-                SELECT id, status, shelter_id, applicant_id, contact_email
-                FROM adoption_applications
-                WHERE id = :application_id
+                SELECT
+                    a.id AS application_id, a.status, a.shelter_id, a.applicant_id,
+                    a.contact_name, a.contact_email,
+                    u.first_name AS applicant_first_name,
+                    an.name AS animal_name, s.name AS shelter_name,
+                    s.contact_email AS shelter_email
+                FROM adoption_applications a
+                JOIN animals an ON an.id = a.animal_id
+                JOIN shelters s ON s.id = a.shelter_id
+                LEFT JOIN users u ON u.id = a.applicant_id
+                WHERE a.id = :application_id
             """),
             {"application_id": application_id},
         ).mappings().first()
@@ -50,4 +58,6 @@ class SendAdoptionApplicationMessageCommand:
             actor_id,
         )
 
-        # Placeholder na mail - queue_mail()
+        # Mail do kandydata tylko z powiadomieniem/linkiem - bez treści
+        # wiadomości i bez ankiety (BR-043).
+        queue_adoption_message_mail(row)
