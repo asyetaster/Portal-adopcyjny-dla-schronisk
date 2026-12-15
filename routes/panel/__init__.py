@@ -1,0 +1,1 @@
+"""Trasy panelu placówki."""

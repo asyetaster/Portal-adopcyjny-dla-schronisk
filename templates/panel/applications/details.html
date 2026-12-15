@@ -1,0 +1,134 @@
+{% extends "panel/base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% from "components/compatibility.html" import compatibility %}
+{% from "components/timeline.html" import timeline %}
+{% block title %}Zgłoszenie #{{ application.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Zgłoszenie adopcyjne #{{ application.id }}</h1>
+  <a href="{{ url_for('panel_adoption_applications_list', shelter_id=g.shelter.id) }}" class="btn btn-outline-secondary">← Lista zgłoszeń</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        {{ status_badge(application.status, 'adoption') }}
+        <h2 class="h6 mt-2 mb-0">{{ application.animal_name }}</h2>
+        <small class="text-secondary">
+          {{ application.shelter_name }} • {{ application.submitted_at[:10] }}
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  {# Dane kandydata (snapshot) #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 card-title">Dane kandydata (snapshot)</h2>
+        <dl class="facts mb-0">
+          <dt>Imię i nazwisko</dt><dd>{{ application.contact_name }}</dd>
+          <dt>E-mail</dt><dd>{{ application.contact_email }}</dd>
+          <dt>Telefon</dt><dd>{{ application.contact_phone or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  {# Profil adopcyjny (snapshot) #}
+  {% if application.profile_snapshot %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 card-title">Profil warunków adopcyjnych (snapshot)</h2>
+        <dl class="facts mb-0">
+          <dt>Dzieci</dt><dd>{{ application.profile_snapshot.has_children|label("tri_state") }}</dd>
+          <dt>Psy</dt><dd>{{ application.profile_snapshot.has_dogs|label("tri_state") }}</dd>
+          <dt>Koty</dt><dd>{{ application.profile_snapshot.has_cats|label("tri_state") }}</dd>
+          <dt>Doświadczenie</dt><dd>{{ application.profile_snapshot.experience|label("experience") }}</dd>
+          <dt>Aktywność</dt><dd>{{ application.profile_snapshot.activity_level|label("activity") }}</dd>
+          <dt>Gotowość na opiekę</dt><dd>{{ application.profile_snapshot.special_care_ready|label("tri_state") }}</dd>
+          {% if application.profile_snapshot.additional_info %}
+          <dt>Dodatkowe informacje</dt><dd>{{ application.profile_snapshot.additional_info }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Wymagania zwierzęcia (snapshot) #}
+  {% if application.requirements_snapshot %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 card-title">Wymagania zwierzęcia (snapshot)</h2>
+        <dl class="facts mb-0">
+          <dt>Dzieci</dt><dd>{{ application.requirements_snapshot.good_with_children|label("tri_state") }}</dd>
+          <dt>Psy</dt><dd>{{ application.requirements_snapshot.good_with_dogs|label("tri_state") }}</dd>
+          <dt>Koty</dt><dd>{{ application.requirements_snapshot.good_with_cats|label("tri_state") }}</dd>
+          <dt>Aktywność</dt><dd>{{ application.requirements_snapshot.activity_level|label("activity") if application.requirements_snapshot.activity_level else 'nieustalona' }}</dd>
+          <dt>Min. doświadczenie</dt><dd>{{ application.requirements_snapshot.min_experience|label("experience") if application.requirements_snapshot.min_experience else 'nieustalone' }}</dd>
+          <dt>Szczególna opieka</dt><dd>{{ application.requirements_snapshot.special_care_required|label("tri_state") }}{% if application.requirements_snapshot.special_care_notes %}: {{ application.requirements_snapshot.special_care_notes }}{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Dopasowanie (snapshot) #}
+  {% if application.match_snapshot %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 card-title">Wynik dopasowania (v{{ application.match_rules_version }})</h2>
+        {{ compatibility(application.match_snapshot) }}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# Historia zdarzeń #}
+<div class="card mt-3">
+  <div class="card-body">
+    <h2 class="h6 card-title">Historia zgłoszenia</h2>
+    {{ timeline(application.events) }}
+  </div>
+</div>
+
+{# Akcje panelu #}
+{% if application.status == 'Submitted' %}
+<div class="card mt-3">
+  <div class="card-body">
+    <h2 class="h6 card-title">Akcje</h2>
+    <form method="post" action="{{ url_for('panel_adoption_application_review', shelter_id=g.shelter.id, application_id=application.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group mb-2">
+        <label for="message">Wiadomość do kandydata (opcjonalnie)</label>
+        <textarea id="message" name="message" rows="3" class="form-control" placeholder="np. Zapraszamy na spotkanie..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Rozpocznij kontakt (InContact)</button>
+    </form>
+  </div>
+</div>
+{% elif application.status == 'InContact' %}
+<div class="card mt-3">
+  <div class="card-body">
+    <h2 class="h6 card-title">Akcje</h2>
+    <form method="post" action="{{ url_for('panel_adoption_application_close', shelter_id=g.shelter.id, application_id=application.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group mb-2">
+        <label for="reason">Powód zamknięcia *</label>
+        <input type="text" id="reason" name="reason" class="form-control" required placeholder="np. Nieodpowiedni kandydat">
+      </div>
+      <button type="submit" class="btn btn-danger">Zamknij bez adopcji</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

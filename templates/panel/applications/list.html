@@ -1,0 +1,78 @@
+{% extends "panel/base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% from "components/pagination.html" import pagination as pagination_nav %}
+{% block title %}Zgłoszenia adopcyjne{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Zgłoszenia adopcyjne</h1>
+</div>
+
+{# Filtry #}
+<form method="get" action="{{ url_for('panel_adoption_applications_list', shelter_id=g.shelter.id) }}" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select name="animal_id" class="form-select" aria-label="Zwierzę">
+      <option value="">Wszystkie zwierzęta</option>
+      {% for app in applications %}
+        <option value="{{ app.animal_id }}" {% if current_animal_id == app.animal_id %}selected{% endif %}>
+          {{ app.animal_name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-md-3">
+    <select name="status" class="form-select" aria-label="Status">
+      <option value="">Wszystkie statusy</option>
+      <option value="Submitted" {% if current_status == 'Submitted' %}selected{% endif %}>Złożone</option>
+      <option value="InContact" {% if current_status == 'InContact' %}selected{% endif %}>W kontakcie</option>
+      <option value="Withdrawn" {% if current_status == 'Withdrawn' %}selected{% endif %}>Wycofane</option>
+      <option value="ClosedWithoutAdoption" {% if current_status == 'ClosedWithoutAdoption' %}selected{% endif %}>Zamknięte bez adopcji</option>
+      <option value="Adopted" {% if current_status == 'Adopted' %}selected{% endif %}>Zakończone adopcją</option>
+    </select>
+  </div>
+
+  <div class="col-md-2">
+    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search me-1"></i> Filtruj</button>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('panel_adoption_applications_list', shelter_id=g.shelter.id) }}" class="btn btn-outline-secondary w-100">Wyczyść</a>
+  </div>
+</form>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>Zwierzę</th><th>Kandydat</th><th>Status</th><th>Data zgłoszenia</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>
+            <a href="{{ url_for('panel_animal_details', shelter_id=g.shelter.id, animal_id=app.animal_id) }}"
+               class="fw-semibold text-decoration-none">{{ app.animal_name }}</a>
+            <div class="small text-secondary">{{ app.species|label("species") }}</div>
+          </td>
+          <td>
+            {{ app.applicant_first_name }} {{ app.applicant_last_name }}
+            <div class="small text-secondary">{{ app.applicant_email }}</div>
+          </td>
+          <td>
+            {{ status_badge(app.status, "adoption") }}
+          </td>
+          <td>{{ app.submitted_at[:10] }}</td>
+          <td>
+            <a href="{{ url_for('panel_adoption_application_details', shelter_id=g.shelter.id, application_id=app.id) }}"
+               class="btn btn-sm btn-outline-primary">Szczegóły</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">Brak zgłoszeń spełniających kryteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination_nav(pagination, "panel_adoption_applications_list", status=current_status, animal_id=current_animal_id, shelter_id=g.shelter.id) }}
+</div></div>
+{% endblock %}
