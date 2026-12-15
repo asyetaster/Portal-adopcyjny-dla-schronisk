@@ -67,6 +67,8 @@ class CompleteAnimalAdoptionCommand:
                 raise BusinessRuleError("Zgłoszenie nie dotyczy tego zwierzęcia.")
             if app["shelter_id"] != shelter_id:
                 raise BusinessRuleError("Zgłoszenie nie należy do tej placówki.")
+            if app["status"] not in ("Submitted", "InContact"):
+                raise BusinessRuleError("Nie można zakończyć adopcji przez zamknięte zgłoszenie.")
 
             adoption_type = "Portal"
         else:

@@ -75,17 +75,58 @@ class StartAnimalAdoptionProcessCommand:
             },
         )
 
-        # Jeśli proces przez portal, ustaw wybrane zgłoszenie na InContact
-        # i zamknij inne otwarte zgłoszenia do tego zwierzęcia
+        # Zamknij pozostałe otwarte zgłoszenia do tego zwierzęcia - także przy
+        # procesie poza portalem. Wybrane zgłoszenie (gdy proces idzie przez
+        # portal) zostaje otwarte w statusie InContact.
+        other_apps = self.connection.execute(
+            text("""
+                SELECT id, status FROM adoption_applications
+                WHERE animal_id = :animal_id
+                AND id != :application_id
+                AND status IN ('Submitted', 'InContact')
+            """),
+            {"animal_id": animal_id, "application_id": application_id},
+        ).mappings().all()
+
+        for app in other_apps:
+            app_id = app["id"]
+            self.connection.execute(
+                text("""
+                    UPDATE adoption_applications
+                    SET status = 'ClosedWithoutAdoption',
+                        closed_at = :closed_at,
+                        updated_at = :updated_at
+                    WHERE id = :app_id
+                """),
+                {"app_id": app_id, "closed_at": now_utc(), "updated_at": now_utc()},
+            )
+            record_event(
+                self.connection,
+                "adoption_application_events",
+                app_id,
+                "StatusChange",
+                app["status"],
+                "ClosedWithoutAdoption",
+                (
+                    "Rozpoczęto proces adopcyjny z innym kandydatem"
+                    if application_id > 0
+                    else "Rozpoczęto proces adopcyjny poza portalem"
+                ),
+                None,  # system
+            )
+
+        # Zdarzenie dla wybranego zgłoszenia. Status zgłoszenia pozostaje
+        # InContact - „W trakcie adopcji” jest statusem zwierzęcia, którego
+        # nie wolno zapisywać jako statusu zgłoszenia (check w bazie). Dlatego
+        # wpis w historii mówi o tym wprost: jako zmiana statusu przy przejściu
+        # Submitted -> InContact, inaczej jako wiadomość pracownika.
         if application_id > 0:
-            # Pobierz obecny status aplikacji
-            current_app = self.connection.execute(
+            current_app_status = self.connection.execute(
                 text("SELECT status FROM adoption_applications WHERE id = :id"),
                 {"id": application_id},
             ).scalar_one()
 
-            # Ustaw na InContact jeśli było Submitted
-            if current_app == "Submitted":
+            if current_app_status == "Submitted":
                 self.connection.execute(
                     text("""
                         UPDATE adoption_applications
@@ -95,53 +136,26 @@ class StartAnimalAdoptionProcessCommand:
                     """),
                     {"id": application_id, "updated_at": now_utc()},
                 )
-                from_status = "Submitted"
-            else:
-                from_status = current_app
-
-            other_apps = self.connection.execute(
-                text("""
-                    SELECT id FROM adoption_applications
-                    WHERE animal_id = :animal_id
-                    AND id != :application_id
-                    AND status IN ('Submitted', 'InContact')
-                """),
-                {"animal_id": animal_id, "application_id": application_id},
-            ).mappings().all()
-
-            for app in other_apps:
-                app_id = app["id"]
-                self.connection.execute(
-                    text("""
-                        UPDATE adoption_applications
-                        SET status = 'ClosedWithoutAdoption',
-                            closed_at = :closed_at,
-                            updated_at = :updated_at
-                        WHERE id = :app_id
-                    """),
-                    {"app_id": app_id, "closed_at": now_utc(), "updated_at": now_utc()},
-                )
                 record_event(
                     self.connection,
                     "adoption_application_events",
-                    app_id,
+                    application_id,
                     "StatusChange",
-                    None,
-                    "ClosedWithoutAdoption",
-                    "Rozpoczęto proces adopcyjny z innym kandydatem",
-                    None,  # system
+                    "Submitted",
+                    "InContact",
+                    "Rozpoczęto proces adopcyjny — zwierzę jest teraz oznaczone jako „W trakcie adopcji”.",
+                    actor_id,
                 )
-
-            # Zdarzenie dla wybranego zgłoszenia
-            record_event(
-                self.connection,
-                "adoption_application_events",
-                application_id,
-                "StatusChange",
-                from_status,
-                "InContact",
-                "Rozpoczęto proces adopcyjny",
-                actor_id,
-            )
+            else:
+                record_event(
+                    self.connection,
+                    "adoption_application_events",
+                    application_id,
+                    "Message",
+                    None,
+                    None,
+                    "Rozpoczęto proces adopcyjny — zwierzę jest teraz oznaczone jako „W trakcie adopcji”.",
+                    actor_id,
+                )
 
         # Placeholder na maile - queue_mail()

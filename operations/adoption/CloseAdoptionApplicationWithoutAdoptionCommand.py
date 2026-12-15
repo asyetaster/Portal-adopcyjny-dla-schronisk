@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, reopen_animal_after_application_closed
 
 
 class CloseAdoptionApplicationWithoutAdoptionCommand:
@@ -55,6 +55,12 @@ class CloseAdoptionApplicationWithoutAdoptionCommand:
                 "updated_at": now_utc(),
             },
         )
+
+        # Jeśli zamknięto zgłoszenie wybranego kandydata, proces się kończy:
+        # zwierzę wraca do statusu Available zamiast wisieć w AdoptionInProgress.
+        reopened = reopen_animal_after_application_closed(self.connection, application_id)
+        if reopened:
+            reason = f"{reason} Zwierzę wróciło do statusu „Do adopcji”."
 
         # Zdarzenie StatusChange
         record_event(

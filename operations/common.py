@@ -77,6 +77,30 @@ def record_event(
     )
 
 
+def reopen_animal_after_application_closed(connection, application_id: int) -> bool:
+    """Przywraca zwierzę do adopcji, gdy zamknięto zgłoszenie z nim powiązane.
+
+    Dotyczy wyłącznie procesu przez portal: ``animals.adoption_application_id``
+    wskazuje zamknięte właśnie zgłoszenie, a zwierzę jest ``AdoptionInProgress``.
+    Zwraca ``True``, gdy status zwierzęcia faktycznie wrócił do ``Available``.
+    """
+    result = connection.execute(
+        text("""
+            UPDATE animals
+            SET status = 'Available',
+                adoption_type = NULL,
+                adoption_application_id = NULL,
+                adopted_at = NULL,
+                adoption_notes = NULL,
+                updated_at = :updated_at
+            WHERE adoption_application_id = :application_id
+              AND status = 'AdoptionInProgress'
+        """),
+        {"application_id": application_id, "updated_at": now_utc()},
+    )
+    return result.rowcount > 0
+
+
 def end_animal_activity(connection, animal_id: int, reason: str) -> None:
     """R7: skutki zakończenia aktywności karty (wycofanie, adopcja).
 

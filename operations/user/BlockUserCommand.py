@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, reopen_animal_after_application_closed
 
 
 class BlockUserCommand:
@@ -34,7 +34,7 @@ class BlockUserCommand:
         # Zamknij aktywne zgłoszenia adopcyjne użytkownika (R4)
         apps = self.connection.execute(
             text("""
-                SELECT id FROM adoption_applications
+                SELECT id, status FROM adoption_applications
                 WHERE applicant_id = :user_id
                 AND status IN ('Submitted', 'InContact')
             """),
@@ -53,14 +53,18 @@ class BlockUserCommand:
                 """),
                 {"app_id": app_id, "closed_at": now_utc(), "updated_at": now_utc()},
             )
+            reopened = reopen_animal_after_application_closed(self.connection, app_id)
+            message = f"Konto kandydata zablokowane: {reason}"
+            if reopened:
+                message += " Zwierzę wróciło do statusu „Do adopcji”."
             record_event(
                 self.connection,
                 "adoption_application_events",
                 app_id,
                 "StatusChange",
-                None,
+                app["status"],
                 "ClosedWithoutAdoption",
-                f"Konto kandydata zablokowane: {reason}",
+                message,
                 None,  # system
             )
 

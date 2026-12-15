@@ -72,15 +72,31 @@ class ReopenAnimalForAdoptionCommand:
                 """),
                 {"app_id": app_id, "updated_at": now_utc()},
             )
-            record_event(
-                self.connection,
-                "adoption_application_events",
-                app_id,
-                "StatusChange",
-                current_app_status,
-                "InContact",
-                f"Proces adopcyjny przerwany: {reason}",
-                actor_id,
-            )
+            # Status zgłoszenia zostaje InContact, więc samą zmianę statusu
+            # zwierzęcia trzeba odnotować jako wiadomość (chyba że zgłoszenie
+            # wraca do InContact z innego statusu - wtedy pilnujemy obu wpisów).
+            message = f"Proces adopcyjny przerwany — zwierzę wróciło do statusu „Do adopcji”: {reason}"
+            if current_app_status != "InContact":
+                record_event(
+                    self.connection,
+                    "adoption_application_events",
+                    app_id,
+                    "StatusChange",
+                    current_app_status,
+                    "InContact",
+                    message,
+                    actor_id,
+                )
+            else:
+                record_event(
+                    self.connection,
+                    "adoption_application_events",
+                    app_id,
+                    "Message",
+                    None,
+                    None,
+                    message,
+                    actor_id,
+                )
 
         # Placeholder na maile - queue_mail() 

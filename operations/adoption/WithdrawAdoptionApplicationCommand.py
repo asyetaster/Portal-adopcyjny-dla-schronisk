@@ -2,7 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
-from operations.common import now_utc, record_event
+from operations.common import now_utc, record_event, reopen_animal_after_application_closed
 
 
 class WithdrawAdoptionApplicationCommand:
@@ -51,6 +51,15 @@ class WithdrawAdoptionApplicationCommand:
             },
         )
 
+        # Jeśli to zgłoszenie było wybranym kandydatem w procesie adopcyjnym,
+        # zwierzę wraca do katalogu - inaczej zostałoby zawieszone w statusie
+        # AdoptionInProgress bez aktywnego zgłoszenia.
+        reopened = reopen_animal_after_application_closed(self.connection, application_id)
+        event_message = reason.strip()
+        if reopened:
+            suffix = "Zwierzę wróciło do statusu „Do adopcji”."
+            event_message = f"{event_message} {suffix}".strip()
+
         # Zdarzenie StatusChange
         record_event(
             self.connection,
@@ -59,7 +68,7 @@ class WithdrawAdoptionApplicationCommand:
             "StatusChange",
             from_status,
             "Withdrawn",
-            reason,
+            event_message,
             user_id,
         )
 
