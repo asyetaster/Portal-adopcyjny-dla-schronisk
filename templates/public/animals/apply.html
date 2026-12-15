@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "components/compatibility.html" import compatibility as compat_macro %}
+{% block title %}Zgłoszenie adopcyjne: {{ animal.name }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('animal_details', animal_id=animal.id) }}">← Powrót do {{ animal.name }}</a></p>
+
+<h1>Zgłoszenie adopcyjne: {{ animal.name }}</h1>
+
+<p class="alert alert-warning">
+  <strong>Ważne:</strong> Złożenie zgłoszenia nie jest rezerwacją zwierzęcia.
+  Schronisko weryfikuje kandydatów i podejmuje decyzję po rozmowie.
+  Dopasowanie profilu poniżej to tylko wskazówka, nie gwarancja adopcji.
+</p>
+
+{# Podgląd danych zwierzęcia #}
+<section aria-labelledby="animal-preview-title">
+  <h2 id="animal-preview-title">Dane zwierzęcia</h2>
+  <dl class="facts">
+    <dt>Gatunek</dt><dd>{{ animal.species|label("species") }}</dd>
+    <dt>Płeć</dt><dd>{{ animal.sex|label("sex") }}</dd>
+    <dt>Rasa</dt><dd>{{ animal.breed or 'nieustalona' }}</dd>
+    <dt>Wiek</dt><dd>{{ animal.age_min_months|age(animal.age_max_months) }}</dd>
+    <dt>Wielkość</dt><dd>{{ animal.size|label("size") if animal.size else 'nieustalona' }}</dd>
+  </dl>
+</section>
+
+{# Wynik dopasowania #}
+{% if g.user %}
+<section aria-labelledby="compat-title">
+  <h2 id="compat-title">Twoje dopasowanie do {{ animal.name }}</h2>
+  {% if has_profile %}
+    {% if compatibility %}
+      {{ compat_macro(compatibility) }}
+    {% else %}
+      <p class="hint">Brak danych do dopasowania.</p>
+    {% endif %}
+  {% else %}
+    <p class="hint">
+      Uzupełnij <a href="{{ url_for('adoption_profile_edit') }}">profil warunków adopcyjnych</a>,
+      aby zobaczyć dopasowanie do tego zwierzęcia.
+    </p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# Formularz zgłoszenia #}
+<form method="post" action="{{ url_for('adoption_apply', animal_id=animal.id) }}" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-group">
+    <label for="contact_name">Imię i nazwisko *</label>
+    <input type="text" id="contact_name" name="contact_name" required
+           value="{{ request.form.contact_name if request.form else '' }}">
+  </div>
+
+  <div class="form-group">
+    <label for="contact_email">E-mail *</label>
+    <input type="email" id="contact_email" name="contact_email" required
+           value="{{ request.form.contact_email if request.form else '' }}">
+  </div>
+
+  <div class="form-group">
+    <label for="contact_phone">Telefon</label>
+    <input type="tel" id="contact_phone" name="contact_phone"
+           value="{{ request.form.contact_phone if request.form else '' }}">
+  </div>
+
+  <div class="form-group form-full">
+    <label for="message">Wiadomość do schroniska (opcjonalnie)</label>
+    <textarea id="message" name="message" rows="4"
+              placeholder="Dlaczego chciałbyś zaadoptować to zwierzę? Jakie masz doświadczenie?">{{ request.form.message if request.form else '' }}</textarea>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Wyślij zgłoszenie</button>
+    <a href="{{ url_for('animal_details', animal_id=animal.id) }}" class="btn btn-secondary">Anuluj</a>
+  </div>
+</form>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+{% endblock %}

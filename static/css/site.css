@@ -188,6 +188,7 @@ h1, h2, h3, h4 { font-family: var(--head); margin: 0; letter-spacing: -.02em; li
 .footer-bottom { border-top: 1px solid rgba(255,255,255,.08); margin-top: 60px; padding: 24px 0; font-size: 12px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .flash, .message, .alert { background: #fff4f3; color: var(--coral-dark); border-left: 3px solid var(--coral); padding: 12px 18px; margin: 20px 0 0; }
 .alert-warning { background: #fff1e6; color: #b5651d; border-left-color: #e0954f; }
+.alert-error { background: #fff4f3; color: var(--coral-dark); border-left-color: var(--coral); }
 .alert-success { background: #e8f6ee; color: #2f7a4f; border-left-color: #4caf7a; }
 
 /* =========================================================================

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% from "components/compatibility.html" import compatibility %}
+{% from "components/timeline.html" import timeline %}
+{% block title %}Zgłoszenie #{{ application.id }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('adoption_applications_list') }}">← Moje zgłoszenia</a></p>
+
+<h1>Zgłoszenie adopcyjne #{{ application.id }}</h1>
+
+<div class="application-header">
+  {{ status_badge(application.status, 'adoption') }}
+  <div>
+    <h2>{{ application.animal_name }}</h2>
+    <p>{{ application.shelter_name }} • {{ application.submitted_at[:10] }}</p>
+  </div>
+</div>
+
+{# Podgląd danych kandydata (snapshot) #}
+<section aria-labelledby="candidate-data-title">
+  <h3 id="candidate-data-title">Dane kandydata (z chwili wysłania)</h3>
+  <dl class="facts">
+    <dt>Imię i nazwisko</dt><dd>{{ application.contact_name }}</dd>
+    <dt>E-mail</dt><dd>{{ application.contact_email }}</dd>
+    <dt>Telefon</dt><dd>{{ application.contact_phone or '—' }}</dd>
+  </dl>
+</section>
+
+{# Profil adopcyjny (snapshot) #}
+{% if application.profile_snapshot %}
+<section aria-labelledby="profile-snapshot-title">
+  <h3 id="profile-snapshot-title">Profil warunków adopcyjnych (snapshot)</h3>
+  <dl class="facts">
+    <dt>Dzieci</dt><dd>{{ application.profile_snapshot.has_children|label("tri_state") }}</dd>
+    <dt>Psy</dt><dd>{{ application.profile_snapshot.has_dogs|label("tri_state") }}</dd>
+    <dt>Koty</dt><dd>{{ application.profile_snapshot.has_cats|label("tri_state") }}</dd>
+    <dt>Doświadczenie</dt><dd>{{ application.profile_snapshot.experience|label("experience") }}</dd>
+    <dt>Aktywność</dt><dd>{{ application.profile_snapshot.activity_level|label("activity") }}</dd>
+    <dt>Gotowość na szczególną opiekę</dt><dd>{{ application.profile_snapshot.special_care_ready|label("tri_state") }}</dd>
+    {% if application.profile_snapshot.additional_info %}
+    <dt>Dodatkowe informacje</dt><dd>{{ application.profile_snapshot.additional_info }}</dd>
+    {% endif %}
+  </dl>
+</section>
+{% endif %}
+
+{# Wymagania zwierzęcia (snapshot) #}
+{% if application.requirements_snapshot %}
+<section aria-labelledby="requirements-snapshot-title">
+  <h3 id="requirements-snapshot-title">Wymagania zwierzęcia (snapshot)</h3>
+  <dl class="facts">
+    <dt>Dzieci</dt><dd>{{ application.requirements_snapshot.good_with_children|label("tri_state") }}</dd>
+    <dt>Psy</dt><dd>{{ application.requirements_snapshot.good_with_dogs|label("tri_state") }}</dd>
+    <dt>Koty</dt><dd>{{ application.requirements_snapshot.good_with_cats|label("tri_state") }}</dd>
+    <dt>Aktywność</dt><dd>{{ application.requirements_snapshot.activity_level|label("activity") if application.requirements_snapshot.activity_level else 'nieustalona' }}</dd>
+    <dt>Min. doświadczenie</dt><dd>{{ application.requirements_snapshot.min_experience|label("experience") if application.requirements_snapshot.min_experience else 'nieustalone' }}</dd>
+    <dt>Szczególna opieka</dt><dd>{{ application.requirements_snapshot.special_care_required|label("tri_state") }}{% if application.requirements_snapshot.special_care_notes %}: {{ application.requirements_snapshot.special_care_notes }}{% endif %}</dd>
+  </dl>
+</section>
+{% endif %}
+
+{# Dopasowanie (snapshot) #}
+{% if application.match_snapshot %}
+<section aria-labelledby="match-snapshot-title">
+  <h3 id="match-snapshot-title">Wynik dopasowania (snapshot, reguły v{{ application.match_rules_version }})</h3>
+  {{ compatibility(application.match_snapshot) }}
+</section>
+{% endif %}
+
+{# Historia zdarzeń #}
+<section aria-labelledby="timeline-title">
+  <h3 id="timeline-title">Historia zgłoszenia</h3>
+  {{ timeline(application.events) }}
+</section>
+
+{# Akcje #}
+{% if application.status in ('Submitted', 'InContact') %}
+<form method="post" action="{{ url_for('adoption_application_withdraw', application_id=application.id) }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-group">
+    <label for="reason">Powód wycofania (opcjonalnie)</label>
+    <input type="text" id="reason" name="reason" placeholder="np. Zmieniłem zdanie">
+  </div>
+  <button type="submit" class="btn btn-danger" onclick="return confirm('Czy na pewno chcesz wycofać to zgłoszenie? Historia pozostanie widoczna.')">Wycofaj zgłoszenie</button>
+</form>
+{% endif %}
+{% endblock %}
