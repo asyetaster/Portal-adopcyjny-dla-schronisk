@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 
 from sqlalchemy import text
 
+from operations.errors import BusinessRuleError
+
 # Taki sam format jak domyślne wartości kolumn w schemacie bazy (migrations/).
 ISO_UTC_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
@@ -29,7 +31,7 @@ NEEDS_CONFIRMATION_SQL = f"""
     CASE
         WHEN a.last_confirmed_at IS NOT NULL
          AND a.last_confirmed_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now',
-                                            '-{CONFIRMATION_THRESHOLD_DAYS} days')
+                                             '-{CONFIRMATION_THRESHOLD_DAYS} days')
         THEN 1 ELSE 0
     END
 """
@@ -48,6 +50,33 @@ def now_utc() -> str:
     return datetime.now(timezone.utc).strftime(ISO_UTC_FORMAT)
 
 
+def record_event(
+    connection,
+    table: str,
+    application_id: int,
+    type: str,
+    from_status: str | None,
+    to_status: str | None,
+    message: str | None,
+    author_id: int | None,
+) -> None:
+    """Wpis do *_application_events."""
+    connection.execute(
+        text(f"""
+            INSERT INTO {table} (application_id, type, from_status, to_status, message, author_id)
+            VALUES (:application_id, :type, :from_status, :to_status, :message, :author_id)
+        """),
+        {
+            "application_id": application_id,
+            "type": type,
+            "from_status": from_status,
+            "to_status": to_status,
+            "message": message,
+            "author_id": author_id,
+        },
+    )
+
+
 def end_animal_activity(connection, animal_id: int, reason: str) -> None:
     """R7: skutki zakończenia aktywności karty (wycofanie, adopcja).
 
@@ -60,3 +89,40 @@ def end_animal_activity(connection, animal_id: int, reason: str) -> None:
         text("UPDATE animals SET donations_enabled = 0 WHERE id = :id"),
         {"id": animal_id},
     )
+
+    # M5: zamknij otwarte zgłoszenia adopcyjne dla tego zwierzęcia
+    # Pobierz ID zgłoszeń w statusie Submitted lub InContact
+    rows = connection.execute(
+        text("""
+            SELECT id FROM adoption_applications
+            WHERE animal_id = :animal_id
+            AND status IN ('Submitted', 'InContact')
+        """),
+        {"animal_id": animal_id},
+    ).mappings().all()
+
+    for row in rows:
+        app_id = row["id"]
+        # Zmień status na ClosedWithoutAdoption
+        connection.execute(
+            text("""
+                UPDATE adoption_applications
+                SET status = 'ClosedWithoutAdoption',
+                    closed_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+                WHERE id = :id
+            """),
+            {"id": app_id},
+        )
+        # Zdarzenie StatusChange
+        record_event(
+            connection,
+            "adoption_application_events",
+            app_id,
+            "StatusChange",
+            None,
+            "ClosedWithoutAdoption",
+            f"Zwierzę adottowane/cofnięte: {reason}",
+            None,  # system
+        )
+        # Placeholder na mail - queue_mail()

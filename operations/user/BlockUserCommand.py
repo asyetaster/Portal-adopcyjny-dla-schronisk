@@ -2,6 +2,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from operations.errors import BusinessRuleError, NotFoundError
+from operations.common import now_utc, record_event
 
 
 class BlockUserCommand:
@@ -11,8 +12,7 @@ class BlockUserCommand:
     def execute(self, *, actor_id: int, user_id: int, reason: str) -> None:
         """Blokuje aktywne konto (BR-048: powód jest wymagany).
 
-        Na razie zmienia tylko ``users``. Zamykanie zgłoszeń użytkownika (R4)
-        dochodzi w M5, M6 i M7.
+        M5: zamyka aktywne zgłoszenia adopcyjne użytkownika.
         """
         reason = reason.strip()
         if not reason:
@@ -30,6 +30,39 @@ class BlockUserCommand:
             raise NotFoundError()
         if status != "Active":
             raise BusinessRuleError("Można zablokować tylko aktywne konto.")
+
+        # Zamknij aktywne zgłoszenia adopcyjne użytkownika (R4)
+        apps = self.connection.execute(
+            text("""
+                SELECT id FROM adoption_applications
+                WHERE applicant_id = :user_id
+                AND status IN ('Submitted', 'InContact')
+            """),
+            {"user_id": user_id},
+        ).mappings().all()
+
+        for app in apps:
+            app_id = app["id"]
+            self.connection.execute(
+                text("""
+                    UPDATE adoption_applications
+                    SET status = 'ClosedWithoutAdoption',
+                        closed_at = :closed_at,
+                        updated_at = :updated_at
+                    WHERE id = :app_id
+                """),
+                {"app_id": app_id, "closed_at": now_utc(), "updated_at": now_utc()},
+            )
+            record_event(
+                self.connection,
+                "adoption_application_events",
+                app_id,
+                "StatusChange",
+                None,
+                "ClosedWithoutAdoption",
+                f"Konto kandydata zablokowane: {reason}",
+                None,  # system
+            )
 
         self.connection.execute(
             text("""
