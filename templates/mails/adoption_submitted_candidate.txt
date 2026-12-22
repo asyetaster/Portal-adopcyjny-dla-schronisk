@@ -1,0 +1,10 @@
+Dzień dobry {{ first_name }},
+
+Twoje zgłoszenie adopcyjne dotyczące zwierzęcia „{{ animal_name }}” zostało wysłane do placówki „{{ shelter_name }}”.
+
+Numer zgłoszenia: {{ application_id }}
+Szczegóły znajdziesz po zalogowaniu: {{ application_path }}
+
+Złożenie zgłoszenia nie jest rezerwacją zwierzęcia. Placówka może skontaktować się z Tobą, aby omówić kolejne kroki.
+
+Zespół Portalu adopcyjnego

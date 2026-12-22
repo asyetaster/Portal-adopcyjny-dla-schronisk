@@ -1,0 +1,9 @@
+Dzień dobry {{ first_name }},
+
+Twoje zgłoszenie adopcyjne nr {{ application_id }} dotyczące zwierzęcia „{{ animal_name }}” zostało zamknięte bez adopcji, ponieważ zwierzę „{{ animal_name }}” z placówki „{{ shelter_name }}” znalazło nowy dom.
+
+Szczegóły znajdziesz po zalogowaniu: {{ application_path }}
+
+Dziękujemy za zainteresowanie i zapraszamy do przeglądania innych zwierząt dostępnych do adopcji.
+
+Zespół Portalu adopcyjnego

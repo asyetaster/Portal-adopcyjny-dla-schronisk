@@ -143,6 +143,57 @@
     <div class="form-text mt-2">Wymaga zatwierdzonej placówki, kompletnych danych i zdjęcia.</div>
   </div></div></div>
   {% endif %}
+  {% if animal.status == 'Available' %}
+  <div class="col-md-6"><div class="card border-primary h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Rozpocznij proces adopcyjny</h2>
+    <form method="post" action="{{ url_for('panel_adoption_animal_start_process', shelter_id=sid, animal_id=animal.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary w-100"
+              onclick="return confirm('Rozpocząć proces adopcyjny? Zwierzę zostanie oznaczone jako „W trakcie adopcji” i usunięte z katalogu publicznego.')">
+        <i class="bi bi-play-circle me-1"></i> Rozpocznij proces adopcyjny
+      </button>
+    </form>
+    <div class="form-text mt-2">Proces poza portalem. Wszystkie otwarte zgłoszenia do tego zwierzęcia zostaną zamknięte bez adopcji.</div>
+  </div></div></div>
+  {% elif animal.status == 'AdoptionInProgress' %}
+  <div class="col-md-6"><div class="card border-warning h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Przywróć do adopcji</h2>
+    <form method="post" action="{{ url_for('panel_adoption_animal_reopen', shelter_id=sid, animal_id=animal.id) }}" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-12"><textarea name="reason" class="form-control" rows="2" placeholder="Powód przywrócenia" required></textarea></div>
+      <div class="col-12"><button type="submit" class="btn btn-warning w-100">
+        <i class="bi bi-arrow-counterclockwise me-1"></i> Przywróć do adopcji
+      </button></div>
+    </form>
+    <div class="form-text mt-2">Zwierzę wróci do statusu „Do adopcji” i katalogu publicznego.</div>
+  </div></div></div>
+  {% endif %}
+
+  {% if animal.status == 'AdoptionInProgress' %}
+  <div class="col-md-6"><div class="card border-success h-100"><div class="card-body">
+    <h2 class="h6 mb-3">Zakończ adopcję</h2>
+    <form method="post" action="{{ url_for('panel_adoption_animal_complete', shelter_id=sid, animal_id=animal.id) }}" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="application_id" value="{{ animal.adoption_application_id or 0 }}">
+      <div class="col-md-6">
+        <label for="adopted_at" class="form-label">Data adopcji *</label>
+        <input type="datetime-local" id="adopted_at" name="adopted_at" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label for="notes" class="form-label">Notatki</label>
+        <input type="text" id="notes" name="notes" class="form-control" placeholder="Opcjonalnie">
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-success w-100"
+                onclick="return confirm('Zakończyć adopcję? Inne zgłoszenia do zwierzęcia zostaną zamknięte bez adopcji.')">
+          <i class="bi bi-check-circle me-1"></i> Zakończ adopcję
+        </button>
+      </div>
+    </form>
+    <div class="form-text mt-2">Włącza adopcję, wyłącza wpłaty i zamyka pozostałe zgłoszenia.</div>
+  </div></div></div>
+  {% endif %}
+
   {% if animal.status == 'Available' or animal.status == 'AdoptionInProgress' %}
   <div class="col-md-6"><div class="card border-primary h-100"><div class="card-body">
     <h2 class="h6 mb-3">Potwierdź aktualność</h2>

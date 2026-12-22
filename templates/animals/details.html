@@ -55,6 +55,15 @@
 
   <div>
     <h1>{{ animal.name }}</h1>
+    {# M5: Zgłoszenie adopcyjne #}
+    {% if g.user and animal.status == 'Available' %}
+      <p class="adopt-cta">
+        <a class="btn btn-primary" href="{{ url_for('adoption_apply_form', animal_id=animal.id) }}">
+          Złóż zgłoszenie adopcyjne
+        </a>
+        <span class="hint">Wypełnij formularz i schronisko skontaktuje się z Tobą.</span>
+      </p>
+    {% endif %}
     <p>
       <span class="tag">{{ animal.status|label("animal") }}</span>
       {% for tag in animal.temperament_tags %}<span class="tag">{{ tag }}</span>{% endfor %}

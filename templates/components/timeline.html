@@ -1,19 +1,61 @@
-{# Historia zdarzeń zgłoszenia (wolontariat M6, później adopcje M5).
+{# Komponent timeline historii zdarzeń zgłoszenia.
 
    Użycie:
      {% from "components/timeline.html" import timeline %}
-     {{ timeline(application.events, "volunteering") }}
+     {{ timeline(events) }}
+     {{ timeline(events, "volunteering") }}
 
-   `events` — lista słowników: type (StatusChange / Message), to_status, message,
-   created_at, author_name (None = system). `kind` — grupa z labels.py dla statusów. #}
-{% macro timeline(events, kind) %}
-<ol class="timeline">
-  {% for e in events %}
-  <li>
-    <strong>{% if e.type == 'Message' %}Wiadomość od placówki{% else %}{{ e.to_status|label(kind) }}{% endif %}</strong>
-    <span class="meta">{{ e.created_at[:16]|replace('T', ' ') }} (UTC) · {{ e.author_name or "system" }}</span>
-    {% if e.message %}<p>{{ e.message }}</p>{% endif %}
-  </li>
-  {% endfor %}
-</ol>
+   `events` — lista zdarzeń:
+     M5/adoption: [{id, type, from_status, to_status, message, author_id, created_at,
+       author_first_name, author_last_name, author_email}, ...]
+     M6/volunteering: [{type, to_status, message, created_at, author_name}, ...]
+
+   `kind` — grupa z labels.py dla statusów (domyślnie "adoption"). #}
+{% macro timeline(events, kind="adoption") %}
+{% if not events %}
+  <p class="hint">Brak historii zdarzeń.</p>
+{% else %}
+  <ul class="timeline" role="list" aria-label="Historia zgłoszenia">
+    {% for event in events %}
+    <li class="timeline-item timeline-{{ event.type|lower }}">
+      <div class="timeline-marker" aria-hidden="true"></div>
+      <div class="timeline-content">
+        <div class="timeline-header">
+          <time class="timeline-time" datetime="{{ event.created_at }}">
+            {{ event.created_at[:16].replace('T', ' ') }}
+          </time>
+          {% if event.author_first_name %}
+          <span class="timeline-author">
+            {{ event.author_first_name }} {{ event.author_last_name }}
+            {% if event.author_email %}({{ event.author_email }}){% endif %}
+          </span>
+          {% elif event.author_name %}
+          <span class="timeline-author">{{ event.author_name }}</span>
+          {% else %}
+          <span class="timeline-author system">System</span>
+          {% endif %}
+        </div>
+
+        {% if event.type == 'StatusChange' %}
+          <div class="timeline-status-change">
+            {% if event.from_status %}
+              <span class="status-old">{{ event.from_status|label(kind) }}</span>
+              <span class="timeline-arrow" aria-hidden="true">→</span>
+            {% endif %}
+            <span class="status-new">{{ event.to_status|label(kind) }}</span>
+          </div>
+          {% if event.message %}
+            <p class="timeline-message">{{ event.message }}</p>
+          {% endif %}
+        {% elif event.type == 'Message' %}
+          <div class="timeline-message-wrapper">
+            <span class="timeline-message-label">Wiadomość od schroniska:</span>
+            <p class="timeline-message">{{ event.message }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+{% endif %}
 {% endmacro %}

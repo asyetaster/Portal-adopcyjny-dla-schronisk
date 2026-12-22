@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% from "components/pagination.html" import pagination as pagination_nav %}
+{% block title %}Moje zgłoszenia adopcyjne{% endblock %}
+
+{% block content %}
+<h1>Moje zgłoszenia adopcyjne</h1>
+
+{% if applications %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Zwierzę</th>
+        <th>Schronisko</th>
+        <th>Status</th>
+        <th>Data zgłoszenia</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for app in applications %}
+      <tr>
+        <td>
+          <a href="{{ url_for('animal_details', animal_id=app.animal_id) }}">
+            {{ app.animal_name }} ({{ app.species|label("species") }})
+          </a>
+        </td>
+        <td>{{ app.shelter_name }}</td>
+        <td>{{ status_badge(app.status, "adoption") }}</td>
+        <td>{{ app.submitted_at[:10] }}</td>
+        <td>
+          <a href="{{ url_for('adoption_application_details', application_id=app.id) }}"
+             class="btn btn-sm">Szczegóły</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {{ pagination_nav(pagination, "adoption_applications_list", status=current_status) }}
+{% else %}
+  <p class="empty">Nie masz jeszcze żadnych zgłoszeń adopcyjnych.</p>
+  <p><a href="{{ url_for('animal_list') }}">Przeglądaj zwierzęta</a> i złóż swoje pierwsze zgłoszenie.</p>
+{% endif %}
+{% endblock %}
